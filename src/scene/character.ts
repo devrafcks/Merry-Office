@@ -36,6 +36,8 @@ export class Character {
   nome: string;
   /** deslocamento extra do balão, para barcos cheios não sobreporem */
   balaoDy = 0;
+  /** largura atual do balão (0 quando escondido) */
+  larguraBalao = 0;
 
   private corpo = new Container();
   private cabeca = new Container();
@@ -85,7 +87,7 @@ export class Character {
     }
 
     // balão de fala
-    this.balaoTxt = new Text({ text: '', style: { fontFamily: 'Nunito', fontSize: 15, fontWeight: '800', fill: OUT }, resolution: 2 });
+    this.balaoTxt = new Text({ text: '', style: { fontFamily: 'Nunito', fontSize: 14, fontWeight: '800', fill: OUT }, resolution: 2 });
     this.balaoTxt.anchor.set(0.5);
     this.balao.addChild(this.balaoBg, this.balaoTxt);
     this.ui.addChild(this.balao);
@@ -343,15 +345,17 @@ export class Character {
     g.clear();
     if (e === 'ocioso') {
       this.balao.visible = false;
+      this.larguraBalao = 0;
       return;
     }
     this.balao.visible = true;
     let txt = this.acao || '...';
     if (e === 'pensando') txt = '...';
-    if (txt.length > 30) txt = txt.slice(0, 29) + '…';
+    if (txt.length > 26) txt = txt.slice(0, 25) + '…';
     if (e === 'esperando_voce') txt = `! ${txt}`;
     this.balaoTxt.text = txt;
     const w = Math.max(40, this.balaoTxt.width + 22);
+    this.larguraBalao = w;
     const h = 28;
     const cores: Record<string, [number, number]> = {
       trabalhando: [0xffffff, OUT],
@@ -557,7 +561,8 @@ export class Character {
   placeUi(balao: { x: number; y: number }, pes: { x: number; y: number }, mostrarNome: boolean) {
     this.balao.position.set(balao.x, balao.y);
     this.etiqueta.position.set(pes.x, pes.y + 16);
-    this.etiqueta.visible = mostrarNome || this.hover || this.selecionado;
+    // no barco a placa já mostra o projeto; o nome aparece no painel ao clicar
+    this.etiqueta.visible = mostrarNome;
   }
 
   destroy() {

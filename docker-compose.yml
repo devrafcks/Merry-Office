@@ -1,0 +1,18 @@
+services:
+  merry-office:
+    build: .
+    container_name: merry-office
+    restart: unless-stopped
+    # só a sua máquina acessa
+    ports:
+      - "127.0.0.1:4848:4848"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      CLAUDE_HOME: /claude
+      MERRY_CHECK_PIDS: "0"
+    volumes:
+      # pasta do Claude Code, só leitura (troque CLAUDE_DIR se ela estiver em outro lugar)
+      - ${CLAUDE_DIR:-~/.claude}:/claude:ro

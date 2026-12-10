@@ -379,7 +379,8 @@ async function cicloRapido() {
 async function checarHooks() {
   try {
     const txt = await readFile(join(env.claudeHome, 'settings.json'), 'utf8');
-    const instalados = txt.includes('merry-hook.mjs');
+    const eventoRecente = !!store.hooks.ultimoEvento && Date.now() - new Date(store.hooks.ultimoEvento).getTime() < 10 * 60_000;
+    const instalados = txt.includes('merry-hook.mjs') || eventoRecente;
     if (instalados !== store.hooks.instalados) {
       store.hooks = { ...store.hooks, instalados };
       store.changed();

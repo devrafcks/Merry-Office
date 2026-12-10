@@ -43,3 +43,6 @@ const out = await enviar({ hook_event_name: 'PermissionRequest', tool_name: 'Bas
 console.log('    resposta do hook:', out || '(nenhuma: o Claude Code perguntaria no terminal)');
 await enviar({ hook_event_name: 'Stop' });
 console.log(' -> Stop (comemora com caneca e a gaivota traz o jornal)');
+await esperar(8000);
+await enviar({ hook_event_name: 'SessionEnd', reason: 'teste' });
+console.log(' -> SessionEnd (o barco some em 1 minuto)');

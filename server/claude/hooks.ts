@@ -74,7 +74,7 @@ export function handleHook(p: HookPayload) {
         sid,
         setTimeout(() => {
           pensandoTimers.delete(sid);
-          if (s.estado === 'trabalhando' || s.estado === 'esperando_voce') store.setEstado(s, 'pensando', '...');
+          if (s.estado === 'trabalhando' && !s.pendente) store.setEstado(s, 'pensando', '...');
         }, 2500),
       );
       break;
@@ -137,6 +137,7 @@ const pendentes = new Map<string, { sid: string; tool: string; resolve: (d: Deci
 export function pedirPermissao(p: HookPayload, signal?: AbortSignal): Promise<Decisao> {
   const sid = p.session_id;
   if (!sid) return Promise.resolve(null);
+  limparTimer(sid);
   const s = store.ensureSession(sid, p.cwd, p.transcript_path);
   store.metaOf(sid).ultimoHook = Date.now();
   s.viaHooks = true;

@@ -236,7 +236,8 @@ export class MerryScene {
       for (const [r, a] of [[90, 0.08], [55, 0.14], [28, 0.25]] as const) g.circle(p.x, p.y, r).fill({ color: cor, alpha: a * forca });
     }
 
-    // balões e nomes seguem os personagens
+    // balões e nomes seguem os personagens, sem um cobrir o outro
+    const itens: { ch: Character; pb: { x: number; y: number }; pp: { x: number; y: number } }[] = [];
     for (const ch of this.chars.values()) {
       if (!ch.view.parent || !ch.view.visible) {
         ch.ui.visible = false;
@@ -245,8 +246,24 @@ export class MerryScene {
       ch.ui.visible = true;
       const pb = this.ui.toLocal(ch.view.toGlobal(ch.pontoBalao));
       const pp = this.ui.toLocal(ch.view.toGlobal({ x: 0, y: 0 }));
-      ch.placeUi(pb, pp, true);
+      itens.push({ ch, pb, pp });
     }
+    const ocupados: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    itens
+      .filter((i) => i.ch.larguraBalao > 0)
+      .sort((a, b) => b.pb.y - a.pb.y || a.pb.x - b.pb.x)
+      .forEach((i) => {
+        const w = i.ch.larguraBalao / 2 + 4;
+        let y = i.pb.y;
+        for (let tentativa = 0; tentativa < 6; tentativa++) {
+          const bate = ocupados.some((o) => i.pb.x - w < o.x1 && i.pb.x + w > o.x0 && y - 30 < o.y1 && y + 2 > o.y0);
+          if (!bate) break;
+          y -= 32;
+        }
+        i.pb.y = y;
+        ocupados.push({ x0: i.pb.x - w, x1: i.pb.x + w, y0: y - 30, y1: y + 2 });
+      });
+    for (const i of itens) i.ch.placeUi(i.pb, i.pp, !i.ch.key.startsWith('s:'));
   }
 
   destroy() {
