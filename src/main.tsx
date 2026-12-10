@@ -1,3 +1,6 @@
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 import '@fontsource/baloo-2/600.css';
 import '@fontsource/baloo-2/700.css';
 import '@fontsource/baloo-2/800.css';

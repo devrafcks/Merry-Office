@@ -23,6 +23,28 @@ Cada personagem mostra o que está fazendo num balão de fala, com um estado ani
 
 ![De perto](docs/personagem.png)
 
+### Três formas de ver
+
+O seletor no canto de cima troca entre **Navio** (a cena), **Quadro** e **Lista** (teclas 1, 2 e 3). A escolha fica salva.
+
+O **Quadro** tem uma coluna por estado, da mais urgente (esperando você) até ociosos, com um cartão por tripulante:
+
+![Quadro do bando](docs/quadro.png)
+
+A **Lista** é uma tabela que ordena por nome, local, estado ou tempo ao clicar no cabeçalho:
+
+![Lista da tripulação](docs/lista.png)
+
+As duas têm filtro (todos, só o bando, só o Claude Code) e busca por nome, barco ou ação.
+
+### Jornal do bando
+
+Uma faixa no rodapé passa os últimos eventos de todo mundo, com horário. Passe o mouse para pausar e clique numa notícia para abrir quem fez.
+
+### Avisos
+
+O título da aba mostra quantos estão esperando você, por exemplo `(2) Merry Office`. O botão de sino liga um som curto e uma notificação do sistema (quando a aba está escondida) sempre que alguém passa a esperar você ou dá erro.
+
 ### Barcos do Claude Code
 
 Cada pasta de projeto vira um barquinho com o nome na placa, e cada sessão aberta vira um tripulante nele. Se você usa mais de uma conta do Claude Code, o barco mostra também o nome da conta (por exemplo, `api-jinbe · trabalho`).
@@ -58,12 +80,13 @@ O céu segue o horário de São Paulo, com pôr do sol, estrelas e lanternas ace
 - **Roda do mouse**: zoom no ponto onde está o cursor.
 - **Clicar e arrastar**: move a tela para qualquer lado.
 - **Duplo clique** ou botão "ver tudo": volta para o navio inteiro.
-- **Clique num personagem**: abre o painel com a ação atual, há quanto tempo está nesse estado, último sinal e a linha do tempo.
+- **Clique num personagem**: abre o painel com a ação atual, há quanto tempo está nesse estado, último sinal e a linha do tempo. Os horários são de Brasília e mostram também há quanto tempo foi (por exemplo `há 5 min · 09:57`), com o dia quando não for hoje.
 - **Log Pose** (bússola no topo): aponta para quem precisa de você.
 
 | Tecla | O que faz |
 | --- | --- |
 | P | Leva a câmera até o próximo que precisa de você |
+| 1, 2, 3 | Navio, Quadro, Lista |
 | M | Diário de bordo (resumo do dia) |
 | T | Terminal de uma sessão do Claude Code |
 | + e - | Zoom |
@@ -83,7 +106,7 @@ Abra http://localhost:4848.
 
 - **Modo demo**: http://localhost:4848/?mock=1 mostra todo mundo animado sem precisar de nada rodando.
 - **Outro horário**: `?hora=21` (noite) ou `?hora=18` (pôr do sol).
-- **Links diretos**: `?sel=bot:luffy&foco=1` abre o painel de alguém já com zoom; `&aba=terminal` abre no terminal; `?resumo=1` abre o diário.
+- **Links diretos**: `?sel=bot:luffy&foco=1` abre o painel de alguém já com zoom; `&aba=terminal` abre no terminal; `?resumo=1` abre o diário; `?visao=quadro` ou `?visao=lista` abre direto nessas visualizações.
 
 ### Deixar sempre ligado (Windows)
 

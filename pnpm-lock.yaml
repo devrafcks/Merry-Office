@@ -166,11 +166,17 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/baloo-2':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/nunito':
         specifier: ^5.2.7
+        version: 5.3.1
+      '@fontsource/space-mono':
+        specifier: ^5.3.1
         version: 5.3.1
       '@hono/node-server':
         specifier: ^1.19.19
@@ -450,11 +456,17 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@fontsource-variable/bricolage-grotesque@5.3.1':
+    resolution: {integrity: sha512-fa9c5GsthD47je1Lx62e/n5/fFnVwnpi5pzVgWGeCwhuNuJF6Bcw8Uoocj+QdJwxeER1QyiOF4rMlc4kuEGVhQ==}
+
   '@fontsource/baloo-2@5.3.1':
     resolution: {integrity: sha512-2rhPp7Ael9UFdXDTN5jTXfc4EiLUSzR6XsTBlE4o5n500mzcgb+BOVN9O7w7cx4I9mPg3+K3eVYbCEJJoQZRLA==}
 
   '@fontsource/nunito@5.3.1':
     resolution: {integrity: sha512-3/rJbalkzyF1Hj6lXnS15AJc+B8fLWLmSGtseDLYFKaNyamJXz6fMNUMbvpnkAQShRaLiS+su5t7oap4UpvlIA==}
+
+  '@fontsource/space-mono@5.3.1':
+    resolution: {integrity: sha512-9GvOsaKXmry6gyltiNRn9fziPrYSHnAL6icqdl5KSujwjFFLaaaBjjSpZHg93LLYeoO9CQTTGpq+BH/bTmifDw==}
 
   '@hono/node-server@1.19.19':
     resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
@@ -1430,9 +1442,13 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@fontsource-variable/bricolage-grotesque@5.3.1': {}
+
   '@fontsource/baloo-2@5.3.1': {}
 
   '@fontsource/nunito@5.3.1': {}
+
+  '@fontsource/space-mono@5.3.1': {}
 
   '@hono/node-server@1.19.19(hono@4.13.24)':
     dependencies:

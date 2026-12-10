@@ -1,7 +1,7 @@
 import { ESTADOS, type Snapshot } from '../../shared/types.ts';
 import { haQuanto } from '../../shared/time.ts';
 import type { Crew } from '../data/crew.ts';
-import { Selo } from './format.tsx';
+import { acaoLegivel, Selo } from './format.tsx';
 
 interface Props {
   snap: Snapshot;
@@ -37,11 +37,14 @@ export function Summary({ snap, crew, precisam, agora, onClose, onIr }: Props) {
         </h2>
         <p className="sub">{data}, horário de São Paulo</p>
 
-        <div className="cartoes">
-          <div className="cartao"><span>Tarefas concluídas</span><b>{s.tarefasConcluidas}</b></div>
-          <div className="cartao"><span>Sessões do Claude hoje</span><b>{s.sessoesHoje}</b></div>
-          <div className="cartao"><span>Bots ativos</span><b>{ativos(bots)} de {bots.length}</b></div>
-        </div>
+        <p className="manchete">
+          Hoje o bando fechou <b className="adesivo laranja">{s.tarefasConcluidas}</b> {s.tarefasConcluidas === 1 ? 'tarefa' : 'tarefas'}, com{' '}
+          <b className="adesivo azul">{s.sessoesHoje}</b> {s.sessoesHoje === 1 ? 'sessão' : 'sessões'} do Claude e{' '}
+          <b className="adesivo creme">
+            {ativos(bots)} de {bots.length}
+          </b>{' '}
+          bots acordados.
+        </p>
 
         <div className="secao">Quem precisa de você</div>
         {precisam.length === 0 ? (
@@ -52,7 +55,7 @@ export function Summary({ snap, crew, precisam, agora, onClose, onIr }: Props) {
               <li key={c.key}>
                 <button onClick={() => onIr(c.key)}>
                   <Selo estado={c.estado} />
-                  <span style={{ flex: 1 }}>{c.nome}: {c.acao}</span>
+                  <span style={{ flex: 1 }}>{c.nome}: {acaoLegivel(c.acao, c.estado)}</span>
                   <span style={{ opacity: 0.6 }}>{haQuanto(c.desde, agora)}</span>
                 </button>
               </li>

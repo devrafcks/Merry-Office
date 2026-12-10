@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ESTADO_LABEL, type Estado } from '../../shared/types.ts';
+import { ESTADO_LABEL } from '../../shared/types.ts';
 import { haQuanto } from '../../shared/time.ts';
 import { corDoProjeto, type Crew } from '../data/crew.ts';
-import { fmtHora, iniciais } from './format.tsx';
+import { acaoLegivel, fmtDiaHora, fmtDuracao, fmtQuando, iniciais } from './format.tsx';
 import { Terminal } from './Terminal.tsx';
 
 interface Props {
@@ -14,18 +14,6 @@ interface Props {
   decidir: (id: string, d: 'allow' | 'deny') => Promise<string | null>;
   aprovacaoPeloNavegador: boolean;
 }
-
-const FRASE: Record<Estado, string> = {
-  trabalhando: 'Mãos à obra',
-  pensando: 'Pensando no próximo passo',
-  esperando_voce: 'Precisa de você',
-  erro: 'Algo deu errado',
-  ocioso: 'Descansando',
-  terminou: 'Tarefa concluída',
-};
-
-/** "31 min", "2 h 5 min" (sem o "há") */
-const duracao = (iso: string, agora: number) => haQuanto(iso, agora).replace(/^há /, '');
 
 export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPeloNavegador }: Props) {
   const [erro, setErro] = useState<string | null>(null);
@@ -69,12 +57,11 @@ export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPe
               <i />
               {ESTADO_LABEL[c.estado]}
             </span>
-            <span className="cronometro" title={`Desde ${fmtHora(c.desde)}`}>
-              {duracao(c.desde, agora)}
+            <span className="cronometro" title={`Nesse estado desde ${fmtDiaHora(c.desde, agora)}`}>
+              {fmtDuracao(c.desde, agora)}
             </span>
           </div>
-          <div className="agora-frase">{FRASE[c.estado]}</div>
-          <p className="agora-acao">{c.acao || 'nada no momento'}</p>
+          <p className="agora-acao">{acaoLegivel(c.acao, c.estado)}</p>
           {c.tarefa && (
             <div className="agora-tarefa">
               <span>Tarefa</span>
@@ -118,7 +105,7 @@ export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPe
           </div>
           <div className="info">
             <span>Nesse estado desde</span>
-            <b>{fmtHora(c.desde)}</b>
+            <b>{fmtDiaHora(c.desde, agora)}</b>
           </div>
           {s && (
             <>
@@ -157,9 +144,9 @@ export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPe
               <li key={i} style={{ ['--ev' as string]: `var(--${e.estado})` }}>
                 <i className="bolinha" />
                 <div>
-                  <div className="ev-acao">{e.acao || ESTADO_LABEL[e.estado]}</div>
+                  <div className="ev-acao">{acaoLegivel(e.acao, e.estado)}</div>
                   <div className="ev-meta">
-                    {ESTADO_LABEL[e.estado]} · {fmtHora(e.ts)}
+                    {ESTADO_LABEL[e.estado]} · {fmtQuando(e.ts, agora)}
                   </div>
                 </div>
               </li>

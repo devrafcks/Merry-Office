@@ -35,6 +35,8 @@ class Store extends EventEmitter {
   hooks: Snapshot['hooks'] = { instalados: false };
   /** clientes do navegador conectados e se a aba está visível */
   clientes = new Map<string, { visivel: boolean }>();
+  /** bots que já mandaram algum status (os outros são só o lugar reservado) */
+  botsComSinal = new Set<string>();
   private debounce: NodeJS.Timeout | null = null;
 
   constructor() {

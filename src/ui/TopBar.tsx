@@ -12,6 +12,8 @@ interface Props {
   onProximo: () => void;
   onResumo: () => void;
   onTerminal: () => void;
+  avisosLigados: boolean;
+  onAvisos: () => void;
 }
 
 const Icone = {
@@ -25,6 +27,18 @@ const Icone = {
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M6 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V4z" />
       <path d="M9 9h6M9 13h4" />
+    </svg>
+  ),
+  sino: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </svg>
+  ),
+  semSino: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16" />
     </svg>
   ),
   terminal: (
@@ -43,7 +57,7 @@ function problema(snap: Snapshot, conexao: Conexao): string | null {
   return null;
 }
 
-export function TopBar({ snap, crew, precisam, conexao, posicao, onProximo, onResumo, onTerminal }: Props) {
+export function TopBar({ snap, crew, precisam, conexao, posicao, onProximo, onResumo, onTerminal, avisosLigados, onAvisos }: Props) {
   const trabalhando = crew.filter((c) => c.estado === 'trabalhando' || c.estado === 'pensando').length;
   const esperando = crew.filter((c) => c.estado === 'esperando_voce').length;
   const aviso = problema(snap, conexao);
@@ -72,14 +86,26 @@ export function TopBar({ snap, crew, precisam, conexao, posicao, onProximo, onRe
         <button onClick={onProximo} title="Próximo que precisa de você (tecla P)">
           {Icone.proximo}
           Próximo
+          <kbd>P</kbd>
         </button>
         <button onClick={onResumo} title="Resumo do dia (tecla M)">
           {Icone.resumo}
-          Resumo
+          Diário
+          <kbd>M</kbd>
         </button>
         <button onClick={onTerminal} title="Terminal de uma sessão do Claude Code (tecla T)">
           {Icone.terminal}
           Terminal
+          <kbd>T</kbd>
+        </button>
+        <button
+          className={`so-icone ${avisosLigados ? 'ligado' : ''}`}
+          onClick={onAvisos}
+          aria-pressed={avisosLigados}
+          aria-label={avisosLigados ? 'Desligar avisos' : 'Ligar avisos'}
+          title={avisosLigados ? 'Avisos ligados: som e notificação quando alguém precisar de você' : 'Ligar avisos (som e notificação quando alguém precisar de você)'}
+        >
+          {avisosLigados ? Icone.sino : Icone.semSino}
         </button>
       </nav>
     </header>

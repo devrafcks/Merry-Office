@@ -214,6 +214,18 @@ export class MerryScene {
     this.root.position.set(this.app.screen.width / 2 - this.cam.x * s, this.app.screen.height / 2 - this.cam.y * s);
   }
 
+  /** Pausa o desenho quando outra visualização está na tela. */
+  setAtivo(ativo: boolean) {
+    if (!this.app || this.destruida) return;
+    this.app.canvas.style.visibility = ativo ? '' : 'hidden';
+    if (ativo) {
+      this.app.ticker.start();
+      this.layout();
+    } else {
+      this.app.ticker.stop();
+    }
+  }
+
   setHoraFixa(h: number | null) {
     this.horaFixa = h;
     this.ultimaHora = -1;
@@ -240,7 +252,7 @@ export class MerryScene {
         }
         const i = porLugar.get(c.cfg.lugar) ?? 0;
         porLugar.set(c.cfg.lugar, i + 1);
-        const slots = SLOTS[c.cfg.lugar];
+        const slots = SLOTS[c.cfg.lugar] ?? SLOTS.conves;
         const base = slots[i % slots.length];
         const extra = Math.floor(i / slots.length);
         ch.view.position.set(base.x + extra * 46, base.y);

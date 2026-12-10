@@ -19,7 +19,8 @@ function aplicar(remotos: RemoteAgent[]) {
     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(r.id) || !ESTADOS.includes(r.estado)) continue;
     const b = store.ensureBot(r.id);
     // só aplica se o Worker tiver algo mais novo (status local pode ter chegado antes)
-    if (r.atualizado <= b.atualizado) continue;
+    if (store.botsComSinal.has(r.id) && r.atualizado <= b.atualizado) continue;
+    store.botsComSinal.add(r.id);
     b.estado = r.estado;
     b.acao = r.acao;
     b.tarefa = r.tarefa;
@@ -81,6 +82,7 @@ export function receberStatusLocal(body: any): { ok: true } | { ok: false; erro:
   const estado = String(body.estado ?? '') as Estado;
   if (!ESTADOS.includes(estado)) return { ok: false, erro: `campo "estado" precisa ser um de: ${ESTADOS.join(', ')}` };
   const b = store.ensureBot(id);
+  store.botsComSinal.add(id);
   store.setEstado(b, estado, limpar(body.acao), body.tarefa ? limpar(body.tarefa) : '');
   return { ok: true };
 }
