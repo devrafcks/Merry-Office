@@ -37,10 +37,6 @@ A **Lista** é uma tabela que ordena por nome, local, estado ou tempo ao clicar 
 
 As duas têm filtro (todos, só o bando, só o Claude Code) e busca por nome, barco ou ação.
 
-### Jornal do bando
-
-Uma faixa no rodapé passa os últimos eventos de todo mundo, com horário. Passe o mouse para pausar e clique numa notícia para abrir quem fez.
-
 ### Avisos
 
 O título da aba mostra quantos estão esperando você, por exemplo `(2) Merry Office`. O botão de sino liga um som curto e uma notificação do sistema (quando a aba está escondida) sempre que alguém passa a esperar você ou dá erro.

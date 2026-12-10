@@ -37,6 +37,7 @@ export class MerryScene {
   private ship = new Ship();
   private seaFront = new SeaFront();
   private boatsLayer = new Container();
+  private espumaCasco = new Graphics();
   private gulls = new Gulls();
   private noite = new Graphics();
   private brilhos = new Graphics();
@@ -96,7 +97,7 @@ export class MerryScene {
     this.shipC.pivot.set(840, AGUA);
     this.shipC.position.set(840, AGUA);
     this.brilhos.blendMode = 'add';
-    root.addChild(this.sky.view, this.gulls.view, this.seaBack.view, this.shipC, this.seaFront.view, this.boatsLayer, this.noite, this.brilhos, this.ui);
+    root.addChild(this.sky.view, this.gulls.view, this.seaBack.view, this.shipC, this.seaFront.view, this.espumaCasco, this.boatsLayer, this.noite, this.brilhos, this.ui);
 
     // clicar no mar (fora de alguém) fecha a seleção
     app.stage.eventMode = 'static';
@@ -371,6 +372,18 @@ export class MerryScene {
     this.shipC.rotation = Math.sin(t * 0.55) * 0.011 + Math.sin(t * 1.3) * 0.003;
     this.shipC.y = AGUA + Math.sin(t * 0.8) * 4;
     this.ship.update(t);
+
+    // reflexo escuro e espuma onde o casco encosta na água
+    const ec = this.espumaCasco;
+    ec.clear();
+    ec.moveTo(330, AGUA + 6);
+    for (let x = 330; x <= 1420; x += 30) ec.lineTo(x, AGUA + 30 + Math.sin(x * 0.03 + t * 1.4) * 6);
+    ec.lineTo(1420, AGUA + 6).closePath().fill({ color: 0x0b2a4a, alpha: 0.22 });
+    for (let i = 0; i < 26; i++) {
+      const x = 340 + i * 43 + Math.sin(t * 1.1 + i) * 6;
+      const y = AGUA + 2 + Math.sin(x * 0.018 + t * 1.6) * 5;
+      ec.ellipse(x, y, 16 + Math.sin(t * 2 + i * 1.7) * 5, 4).fill({ color: 0xffffff, alpha: 0.75 });
+    }
 
     for (const b of this.boats.values()) b.update(t);
     for (const ch of this.chars.values()) ch.update(t, dt);

@@ -209,8 +209,8 @@ export class Ship {
     g.rect(800, 478, 96, 60).fill({ color: 0xfaf7ee }).stroke({ width: 4, color: 0x5a3420 });
     [18, 30, 24, 42].forEach((h, i) => g.rect(812 + i * 20, 528 - h, 12, h).fill({ color: [0x3f8fd9, 0x2fa86b, 0xe8a92a, 0xd93a2b][i] }));
     // relógio
-    g.circle(960, 494, 16).fill({ color: 0xfaf7ee }).stroke({ width: 4, color: 0x5a3420 });
-    g.moveTo(960, 494).lineTo(960, 484).moveTo(960, 494).lineTo(968, 498).stroke({ width: 2.5, color: OUT });
+    g.circle(988, 524, 15).fill({ color: 0xfaf7ee }).stroke({ width: 4, color: 0x5a3420 });
+    g.moveTo(988, 524).lineTo(988, 514).moveTo(988, 524).lineTo(996, 528).stroke({ width: 2.5, color: OUT });
 
     // ---- cantinho de leitura: estante, rede, poltrona
     g.rect(1020, 472, 62, 126).fill({ color: 0x7a4a2a }).stroke({ width: 3, color: OUT });
@@ -269,6 +269,51 @@ export class Ship {
     g.circle(985, 750, 16).stroke({ width: 5, color: 0xc9a76a });
     g.circle(985, 750, 9).stroke({ width: 4, color: 0xc9a76a });
 
+    // ---- acabamento: luz das lamparinas, sombras de teto, rodapé, tapetes e escotilhas
+    const luz = new Graphics();
+    salas.addChild(luz);
+    // sombra embaixo de cada teto e escurecido perto do chão
+    luz.rect(222, 348, 248, 16).fill({ color: 0x000000, alpha: 0.22 });
+    luz.rect(470, 464, 982, 18).fill({ color: 0x000000, alpha: 0.2 });
+    luz.rect(222, 614, 1230, 18).fill({ color: 0x000000, alpha: 0.28 });
+    for (const [x, w] of [[222, 248], [470, 290], [760, 250], [1010, 240], [1250, 200]] as const) {
+      luz.rect(x, 560, w, 28).fill({ color: 0x000000, alpha: 0.07 });
+    }
+    // rodapés
+    luz.rect(222, 588, 1230, 10).fill({ color: 0x4a2c18 });
+    luz.moveTo(222, 588).lineTo(1452, 588).stroke({ width: 2, color: 0x2a1a10, alpha: 0.6 });
+    // cones de luz quente das lamparinas
+    const cone = (lx: number, ly: number, piso: number, abre: number) => {
+      luz.poly([lx - 7, ly + 12, lx + 7, ly + 12, lx + abre, piso, lx - abre, piso]).fill({ color: 0xffd98a, alpha: 0.11 });
+      luz.ellipse(lx, piso - 2, abre * 0.85, 7).fill({ color: 0xffe2a0, alpha: 0.16 });
+    };
+    cone(345, 392, 598, 70);
+    cone(615, 486, 598, 60);
+    cone(885, 486, 598, 62);
+    cone(1130, 486, 598, 60);
+    cone(1345, 486, 598, 52);
+    cone(800, 640, 770, 90);
+    // tapetes
+    luz.ellipse(1135, 597, 72, 8).fill({ color: 0xb5452e }).stroke({ width: 2.5, color: OUT });
+    luz.ellipse(1135, 597, 56, 5).stroke({ width: 2, color: 0xf2c230 });
+    luz.ellipse(890, 598, 84, 7).fill({ color: 0x3f6fa8 }).stroke({ width: 2.5, color: OUT });
+    luz.ellipse(890, 598, 66, 4).stroke({ width: 2, color: 0xe9d6a8 });
+    // vasinho de planta na cozinha
+    luz.roundRect(736, 574, 18, 16, 3).fill({ color: 0xb5452e }).stroke({ width: 2.5, color: OUT });
+    for (const [dx, dy, r] of [[-6, -6, 7], [6, -8, 7], [0, -14, 7]] as const) luz.circle(745 + dx, 574 + dy, r).fill({ color: 0x3f9a4a }).stroke({ width: 2, color: OUT });
+    // tábuas do porão e escotilhas com o mar lá fora
+    for (let y = 640; y < 762; y += 24) luz.moveTo(222, y).lineTo(1452, y).stroke({ width: 1.5, color: 0x000000, alpha: 0.16 });
+    for (const x of [736, 884]) {
+      luz.circle(x, 652, 19).fill({ color: 0x3f8fd0 }).stroke({ width: 6, color: 0xc9a227 });
+      luz.circle(x, 652, 22).stroke({ width: 2.5, color: OUT });
+      luz.moveTo(x - 19, 657).quadraticCurveTo(x, 650, x + 19, 657).lineTo(x + 19, 662).lineTo(x - 19, 662).closePath().fill({ color: 0x2a6fae });
+      luz.moveTo(x - 9, 641).quadraticCurveTo(x - 4, 637, x + 2, 639).stroke({ width: 2.5, color: 0xffffff, alpha: 0.7, cap: 'round' });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        luz.circle(x + Math.cos(a) * 22, 652 + Math.sin(a) * 22, 1.8).fill({ color: OUT });
+      }
+    }
+
     // placas dos cômodos
     const placa = (x: number, y: number, txt: string) => {
       const t = new Text({ text: txt, style: { fontFamily: 'Baloo 2', fontSize: 15, fontWeight: '700', fill: 0xfdf3d6 }, resolution: 2 });
@@ -280,9 +325,9 @@ export class Ship {
       c.position.set(x, y);
       salas.addChild(c);
     };
-    placa(300, 466, 'Cabine');
+    placa(400, 374, 'Cabine');
     placa(690, 476, 'Cozinha');
-    placa(940, 532, 'Reunião');
+    placa(950, 482, 'Reunião');
     placa(1190, 474, 'Leitura');
     placa(1395, 476, 'Enfermaria');
     placa(1330, 634, 'Porão');
@@ -293,6 +338,8 @@ export class Ship {
     // corrimão do convés principal
     g.rect(456, 406, 912, 8).fill({ color: MADEIRA_ESC }).stroke({ width: 3, color: OUT });
     for (let x = 470; x < 1366; x += 28) g.rect(x - 3, 414, 6, 24).fill({ color: MADEIRA_ESC }).stroke({ width: 2, color: OUT });
+    g.moveTo(458, 408).lineTo(1366, 408).stroke({ width: 2, color: 0xf2d7a8, alpha: 0.9 });
+    for (let x = 476; x < 1366; x += 44) g.circle(x, 455, 2.6).fill({ color: 0x3a2414 });
     // corrimão da popa (pomar)
     g.rect(198, 294, 244, 7).fill({ color: MADEIRA_ESC }).stroke({ width: 3, color: OUT });
     for (let x = 206; x < 440; x += 26) g.rect(x - 3, 301, 6, 21).fill({ color: MADEIRA_ESC }).stroke({ width: 2, color: OUT });
@@ -302,6 +349,8 @@ export class Ship {
       g.rect(x - 3, 262, 6, 40).fill({ color: 0x7a4a2a });
       g.circle(x, 252 - 6 * s, 28 * s).fill({ color: 0x3f9a4a }).stroke({ width: 3.5, color: OUT });
       g.circle(x - 10 * s, 244 - 6 * s, 12 * s).fill({ color: 0x55b35e });
+      g.circle(x - 13 * s, 240 - 6 * s, 5 * s).fill({ color: 0x8ad48e, alpha: 0.8 });
+      g.circle(x + 8 * s, 262 - 6 * s, 14 * s).fill({ color: 0x000000, alpha: 0.08 });
       const r = rng(Math.round(x));
       for (let i = 0; i < 5; i++) g.circle(x + (r() - 0.5) * 36 * s, 252 - 6 * s + (r() - 0.5) * 30 * s, 5).fill({ color: 0xf28a2e }).stroke({ width: 1.5, color: OUT });
     }
@@ -327,15 +376,23 @@ export class Ship {
     }
     // mastro
     g.rect(868, 52, 24, 390).fill({ color: 0xb07a45 }).stroke({ width: 4, color: OUT });
+    g.rect(883, 54, 7, 386).fill({ color: 0x000000, alpha: 0.12 });
+    g.moveTo(874, 60).lineTo(874, 430).stroke({ width: 1.5, color: 0xd9a46a, alpha: 0.8 });
+    for (const y of [160, 250, 340]) g.rect(865, y, 30, 7).fill({ color: 0x6a6a74 }).stroke({ width: 2.5, color: OUT });
     // vela de giba (triângulo até a proa), num Graphics próprio
     const giba = new Graphics();
     giba.moveTo(896, 92).lineTo(1488, 388).quadraticCurveTo(1250, 360, 1080, 404).quadraticCurveTo(1010, 250, 896, 92).closePath().fill({ color: 0xf7f0de }).stroke({ width: 4, color: OUT, join: 'round' });
+    giba.moveTo(1488, 388).quadraticCurveTo(1250, 360, 1080, 404).quadraticCurveTo(1100, 384, 1300, 370).closePath().fill({ color: 0xe0d2b2, alpha: 0.9 });
+    giba.moveTo(905, 110).quadraticCurveTo(1000, 240, 1070, 380).stroke({ width: 2, color: 0xe6dac0 });
     this.back.addChild(giba);
     // vergas
     g.roundRect(700, 168, 360, 12, 6).fill({ color: 0x9a6a3a }).stroke({ width: 3.5, color: OUT });
     g.roundRect(724, 382, 312, 11, 5).fill({ color: 0x9a6a3a }).stroke({ width: 3.5, color: OUT });
     // vela principal estufada
     g.moveTo(710, 180).lineTo(1050, 180).bezierCurveTo(1090, 260, 1078, 330, 1028, 382).lineTo(732, 382).bezierCurveTo(682, 330, 670, 260, 710, 180).closePath().fill({ color: 0xfbf6e8 }).stroke({ width: 4.5, color: OUT, join: 'round' });
+    // volume: sombra do lado direito e brilho do esquerdo
+    g.moveTo(1050, 180).bezierCurveTo(1090, 260, 1078, 330, 1028, 382).lineTo(996, 382).bezierCurveTo(1040, 330, 1052, 260, 1022, 182).closePath().fill({ color: 0xe6d8b8, alpha: 0.95 });
+    g.moveTo(716, 192).bezierCurveTo(690, 262, 700, 330, 740, 376).stroke({ width: 4, color: 0xffffff, alpha: 0.8, cap: 'round' });
     // costuras e remendo
     for (const x of [790, 880, 970]) g.moveTo(x, 182).quadraticCurveTo(x + (x - 880) * 0.15, 280, x + (x - 880) * 0.05, 380).stroke({ width: 2, color: 0xe2d6b8 });
     g.roundRect(988, 300, 30, 26, 3).fill({ color: 0xf0e2c0 }).stroke({ width: 2.5, color: OUT });

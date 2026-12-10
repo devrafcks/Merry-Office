@@ -417,7 +417,7 @@ kbd {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: 70px;
+  bottom: 76px;
   z-index: 6;
   transform: translateX(-50%);
   padding: 10px 18px;
@@ -437,106 +437,12 @@ kbd {
   }
 }
 
-/* ---------- jornal do bando (ticker) ---------- */
-
-.ticker {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  display: flex;
-  align-items: stretch;
-  height: 42px;
-  background: var(--tinta);
-  border-top: 3px solid var(--tangerina);
-  color: var(--creme);
-}
-
-.ticker-selo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 0 16px;
-  font-family: var(--display);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--tinta);
-  background: var(--tangerina);
-  white-space: nowrap;
-}
-
-.ticker-trilho {
-  flex: 1;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-}
-
-.ticker-faixa {
-  display: flex;
-  width: max-content;
-  height: 100%;
-  animation: rolar linear infinite;
-}
-
-.ticker:hover .ticker-faixa,
-.ticker:focus-within .ticker-faixa {
-  animation-play-state: paused;
-}
-
-@keyframes rolar {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.noticia {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  height: 100%;
-  padding: 0 0 0 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: inherit;
-  background: none;
-  border: 0;
-  white-space: nowrap;
-}
-
-.noticia time {
-  font-family: var(--dados);
-  font-size: 12px;
-  color: #b9a888;
-}
-
-.noticia b {
-  font-family: var(--display);
-  font-weight: 800;
-  color: color-mix(in srgb, var(--ev) 55%, #fff);
-}
-
-.noticia:hover span {
-  text-decoration: underline;
-  text-decoration-color: var(--tangerina);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
-.noticia .estrela {
-  width: 14px;
-  height: 14px;
-  margin-left: 6px;
-  fill: var(--tangerina);
-}
-
 /* ---------- zoom e selo do demo ---------- */
 
 .zoom {
   position: absolute;
   left: 16px;
-  bottom: 60px;
+  bottom: 16px;
   z-index: 3;
   display: flex;
   align-items: stretch;
@@ -576,7 +482,7 @@ kbd {
 .selo-demo {
   position: absolute;
   right: 16px;
-  bottom: 60px;
+  bottom: 16px;
   z-index: 3;
   padding: 7px 14px;
   font-family: var(--display);
@@ -673,7 +579,7 @@ kbd {
 
 .visao {
   position: absolute;
-  inset: 0 0 42px;
+  inset: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -1121,7 +1027,7 @@ kbd {
   position: absolute;
   top: 16px;
   right: 16px;
-  bottom: 58px;
+  bottom: 16px;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -1863,8 +1769,7 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  .logpose .rotulo,
-  .ticker-selo {
+  .logpose .rotulo {
     display: none;
   }
 }
@@ -1875,11 +1780,7 @@ kbd {
   .painel,
   .modal,
   .toast,
-  .estado-pill i,
-  .ticker-faixa {
+  .estado-pill i {
     animation: none;
-  }
-  .ticker-trilho {
-    overflow-x: auto;
   }
 }

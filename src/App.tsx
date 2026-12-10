@@ -5,7 +5,6 @@ import { useLive } from './data/useLive.ts';
 import { MerryScene } from './scene/MerryScene.ts';
 import { SidePanel } from './ui/SidePanel.tsx';
 import { Summary } from './ui/Summary.tsx';
-import { Ticker } from './ui/Ticker.tsx';
 import { TopBar } from './ui/TopBar.tsx';
 import { Filtros, filtrar, Lista, Quadro, type Filtro, type Visao } from './ui/Views.tsx';
 
@@ -276,8 +275,6 @@ export function App() {
         {resumo && snap && <Summary snap={snap} crew={crew} precisam={precisam} agora={agora} onClose={() => setResumo(false)} onIr={(k) => ir(k)} />}
 
         {toast && <div className="toast" role="status">{toast}</div>}
-
-        <Ticker crew={crew} onIr={(k) => ir(k)} />
 
         {visao === 'navio' && (
           <div className="zoom" role="group" aria-label="Zoom">

@@ -14,6 +14,7 @@ export interface Visual {
   calca?: number;
 }
 
+const IRIS = [0x6b4423, 0x2f6fb8, 0x3a8a4a, 0x7a4aa8, 0x8a5a1a, 0x2a2a3a];
 const CALCAS = [0x3a5a9a, 0x5a4636, 0x2f5a4a, 0x6a4a7a, 0x3a3a4a, 0x8a6a3a];
 const PELES = [0xffdcb8, 0xf3c193, 0xd9a06a, 0xa86d44];
 export const peleDe = (h: number) => PELES[Math.abs(h) % PELES.length];
@@ -52,6 +53,8 @@ export class Character {
   private olhosFechados = new Graphics();
   private olhosPreocupados = new Graphics();
   private boca = new Graphics();
+  private sobrancelhas = new Graphics();
+  private corSobrancelha = 0x2a1a12;
   private anel = new Graphics();
   private laptop = new Graphics();
   private placa = new Graphics();
@@ -145,6 +148,8 @@ export class Character {
     tronco.roundRect(-14, -43, 28, 23, 9).fill({ color: shade(v.cor, 0.78) }).stroke({ width: 3.5, color: OUT });
     tronco.poly([-14, -41, -3, -43, -6, -22, -14, -22]).fill({ color: v.cor }).stroke({ width: 2.5, color: OUT, join: 'round' });
     tronco.poly([14, -41, 3, -43, 6, -22, 14, -22]).fill({ color: v.cor }).stroke({ width: 2.5, color: OUT, join: 'round' });
+    tronco.roundRect(4, -41, 9, 17, 4).fill({ color: 0x000000, alpha: 0.1 });
+    tronco.ellipse(0, -42, 9, 3).fill({ color: 0x000000, alpha: 0.18 });
     tronco.roundRect(-15, -25, 30, 6, 3).fill({ color: faixa }).stroke({ width: 2.5, color: OUT });
     tronco.poly([8, -22, 14, -12, 9, -13]).fill({ color: faixa }).stroke({ width: 2, color: OUT, join: 'round' });
     if (v.acessorio === 'colar_contas') {
@@ -194,17 +199,33 @@ export class Character {
     // cabeçona
     this.cabeca.position.set(0, -66);
     const rosto = new Graphics();
+    // orelhas
+    for (const x of [-27, 27]) rosto.ellipse(x, 4, 5.5, 7).fill({ color: v.pele }).stroke({ width: 3, color: OUT });
+    for (const x of [-27, 27]) rosto.ellipse(x * 0.98, 4.5, 2.2, 3.4).fill({ color: shade(v.pele, -0.18) });
     rosto.ellipse(0, 0, 29, 27).fill({ color: v.pele }).stroke({ width: 3.5, color: OUT });
-    rosto.ellipse(-17, 11, 5.5, 3).fill({ color: 0xff7a7a, alpha: 0.5 });
-    rosto.ellipse(17, 11, 5.5, 3).fill({ color: 0xff7a7a, alpha: 0.5 });
+    // sombra da franja e do queixo (sombreado de anime)
+    rosto.ellipse(0, -14, 25, 9).fill({ color: shade(v.pele, -0.2), alpha: 0.55 });
+    rosto.moveTo(-16, 21).quadraticCurveTo(0, 28, 16, 21).quadraticCurveTo(0, 25, -16, 21).fill({ color: shade(v.pele, -0.16), alpha: 0.6 });
+    rosto.ellipse(-17, 12, 6, 3.2).fill({ color: 0xff7a7a, alpha: 0.45 });
+    rosto.ellipse(17, 12, 6, 3.2).fill({ color: 0xff7a7a, alpha: 0.45 });
+    for (const x of [-19, -16, 15, 18]) rosto.moveTo(x, 13).lineTo(x + 1.5, 10.5).stroke({ width: 1.3, color: 0xe05a5a, alpha: 0.55 });
+    rosto.moveTo(-1, 9).quadraticCurveTo(1, 10.5, 2.5, 9).stroke({ width: 1.6, color: shade(v.pele, -0.35) }); // narizinho
     this.cabeca.addChild(rosto);
+    this.corSobrancelha = shade(v.cabelo === 0xf5f0e1 || v.cabelo === 0xe8e8e8 || v.cabelo === 0xf2d24a ? 0x8a6a3a : v.cabelo, -0.25);
 
     // olhos grandes e brilhantes
     for (const x of [-11, 11]) {
-      this.olhosAbertos.ellipse(x, 3, 6.5, 8).fill({ color: 0xffffff }).stroke({ width: 2.5, color: OUT });
-      this.olhosAbertos.ellipse(x + 0.5, 4.5, 4.6, 6).fill({ color: 0x1d1612 });
-      this.olhosAbertos.circle(x + 2, 1.5, 2.1).fill({ color: 0xffffff });
-      this.olhosAbertos.circle(x - 1.5, 7.5, 1).fill({ color: 0xffffff });
+      const iris = IRIS[Math.abs(v.cor + v.cabelo) % IRIS.length];
+      const lado = x < 0 ? -1 : 1;
+      this.olhosAbertos.ellipse(x, 3.5, 6.8, 8.4).fill({ color: 0xffffff }).stroke({ width: 2, color: OUT });
+      this.olhosAbertos.ellipse(x + 0.4, 4.8, 5.1, 6.6).fill({ color: iris });
+      this.olhosAbertos.ellipse(x + 0.4, 7.4, 4, 3).fill({ color: shade(iris, 0.35), alpha: 0.75 }); // reflexo de baixo da íris
+      this.olhosAbertos.ellipse(x + 0.6, 4.6, 2.7, 3.6).fill({ color: 0x120c08 });
+      this.olhosAbertos.circle(x + 2.4, 1.8, 2.3).fill({ color: 0xffffff });
+      this.olhosAbertos.circle(x - 1.8, 7.6, 1.1).fill({ color: 0xffffff });
+      // pálpebra grossa e cílio no canto de fora
+      this.olhosAbertos.moveTo(x - 7.2, 1.5).quadraticCurveTo(x, -6.8, x + 7.2, 1.5).stroke({ width: 3.4, color: OUT, cap: 'round' });
+      this.olhosAbertos.moveTo(x + lado * 6.6, 0).lineTo(x + lado * 9.6, -2.6).stroke({ width: 2.4, color: OUT, cap: 'round' });
       this.olhosFechados.moveTo(x - 6, 4).quadraticCurveTo(x, 9, x + 6, 4).stroke({ width: 3, color: OUT, cap: 'round' });
       this.olhosFelizes.moveTo(x - 6, 6).quadraticCurveTo(x, -2, x + 6, 6).stroke({ width: 3.2, color: OUT, cap: 'round' });
       this.olhosPreocupados.ellipse(x, 4, 4.5, 5.5).fill({ color: 0xffffff }).stroke({ width: 2.5, color: OUT });
@@ -216,6 +237,7 @@ export class Character {
     this.topo.scale.set(1.36);
     this.topo.position.set(0, -1);
     this.cabeca.addChild(this.topo);
+    this.cabeca.addChild(this.sobrancelhas); // por cima da franja, como nos desenhos
     this.desenharCabelo();
     this.desenharAcessorioCabeca();
     this.corpo.addChild(this.cabeca);
@@ -240,6 +262,9 @@ export class Character {
       g.poly(pts);
     }
     g.fill({ color: v.cabelo }).stroke({ width: 3, color: OUT, join: 'round' });
+    // brilho do cabelo
+    g.moveTo(-14, -12).quadraticCurveTo(-7, -21, 4, -20).stroke({ width: 2.6, color: shade(v.cabelo, 0.45), alpha: 0.85, cap: 'round' });
+    g.moveTo(8, -19).lineTo(11, -18).stroke({ width: 2.6, color: shade(v.cabelo, 0.45), alpha: 0.85, cap: 'round' });
     if (v.cabeloLongo) {
       g.roundRect(-24, -6, 8, 26, 4).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
       g.roundRect(16, -6, 8, 26, 4).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
@@ -438,6 +463,36 @@ export class Character {
     this.olhosFechados.visible = dormindo || (piscando && e !== 'erro' && !feliz);
     this.olhosFelizes.visible = feliz;
     this.olhosPreocupados.visible = e === 'erro';
+
+    // sobrancelhas mudam com o humor
+    const sb = this.sobrancelhas;
+    sb.clear();
+    if (e !== 'erro') {
+      for (const x of [-11, 11]) {
+        const dentro = x < 0 ? 1 : -1; // lado de dentro (perto do nariz)
+        let yDentro = -11;
+        let yFora = -11;
+        let meio = -13;
+        if (e === 'trabalhando') {
+          yDentro = -9; // concentrado
+          yFora = -12;
+          meio = -12;
+        } else if (e === 'esperando_voce' || e === 'terminou') {
+          yDentro = -14;
+          yFora = -13;
+          meio = -17;
+        } else if (e === 'pensando' && x > 0) {
+          yDentro = -15;
+          yFora = -14;
+          meio = -18;
+        } else if (dormindo) {
+          yDentro = -9;
+          yFora = -9;
+          meio = -10;
+        }
+        sb.moveTo(x - dentro * 5.5, yFora).quadraticCurveTo(x, meio, x + dentro * 5.5, yDentro).stroke({ width: 2.6, color: this.corSobrancelha, cap: 'round' });
+      }
+    }
 
     // boca
     const b = this.boca;
