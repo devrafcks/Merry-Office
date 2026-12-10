@@ -1,0 +1,15 @@
+name = "bando-status"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Um único Durable Object guarda o último estado e os 50 eventos recentes
+# de cada bot. Ele tem armazenamento próprio (SQLite) e funciona no plano grátis.
+[[durable_objects.bindings]]
+name = "BANDO"
+class_name = "Bando"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Bando"]
+
+# O segredo BANDO_STATUS_TOKEN é gravado com: pnpm worker:token
