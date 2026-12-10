@@ -553,8 +553,8 @@ button {
 .agora-card {
   padding: 14px 14px 12px;
   background: #fff;
-  border: 2px solid #ead8b0;
-  border-left: 6px solid var(--estado);
+  background: color-mix(in srgb, var(--estado) 6%, #fff);
+  border: 2px solid color-mix(in srgb, var(--estado) 45%, #ead8b0);
   border-radius: 14px;
 }
 
