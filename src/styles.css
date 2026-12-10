@@ -1372,6 +1372,38 @@ kbd {
   color: var(--texto-suave);
 }
 
+.remover {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--creme-2);
+}
+
+.remover button {
+  height: 38px;
+  padding: 0 16px;
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--vermelho);
+  background: var(--papel);
+  border: 2px solid var(--vermelho);
+  border-radius: 999px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.remover button:hover,
+.remover button.confirmar {
+  color: #fff;
+  background: var(--vermelho);
+}
+
+.remover p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
 /* ---------- aprovação ---------- */
 
 .pedido {

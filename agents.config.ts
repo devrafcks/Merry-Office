@@ -1,6 +1,9 @@
 // Tripulação do Merry Office.
-// Edite à vontade: o id precisa ser o mesmo que o bot manda no campo "agent"
-// do POST /status do Worker bando-status.
+//
+// Ninguém aparece só por estar aqui: um bot entra no navio quando manda o
+// primeiro status (POST /status) e sai quando é excluído (DELETE /agents/<id>).
+// Esta lista é só o visual padrão de quem você já conhece; o próprio bot pode
+// mandar um "perfil" junto com o status, e o perfil dele vale por cima daqui.
 
 export type Lugar =
   | 'figura_proa' // em cima da figura de proa do carneiro
@@ -61,21 +64,53 @@ export const AGENTS: AgentConfig[] = [
   { id: 'law', nome: 'Law', funcao: 'QA e testes', lugar: 'enfermaria', acessorio: 'gorro_pelucia', cor: '#f2c230', cabelo: '#1d1d24' },
   { id: 'zoro', nome: 'Zoro', funcao: 'LinkedIn', lugar: 'gavea', acessorio: 'tres_espadas', cor: '#3a7a3a', cabelo: '#5fc25f' },
   { id: 'smoker', nome: 'Smoker', funcao: 'Segurança e LGPD', lugar: 'vigia', acessorio: 'luneta', cor: '#7a8a99', cabelo: '#e8e8e8' },
-  { id: 'belinda', nome: 'Assistente da Belinda', funcao: 'Assistente executiva', lugar: 'reuniao', acessorio: 'prancheta', cor: '#b5651d', cabelo: '#8a4b2a', cabeloLongo: true },
 ];
+
+export const LUGARES: Lugar[] = ['figura_proa', 'pomar', 'cabine', 'cozinha', 'leitura', 'bancada', 'porao', 'enfermaria', 'gavea', 'vigia', 'reuniao', 'conves'];
+export const ACESSORIOS: Acessorio[] = ['chapeu_palha', 'tres_espadas', 'pirulito', 'oculos_cientista', 'tangerina', 'megafone', 'livro', 'jornal', 'oculos_escuros', 'boina', 'colar_contas', 'gorro_pelucia', 'luneta', 'prancheta', 'bandana'];
+
+/** O que um bot pode mandar sobre si mesmo no campo "perfil" do status. */
+export interface PerfilBot {
+  nome?: string;
+  funcao?: string;
+  lugar?: string;
+  acessorio?: string;
+  cor?: string;
+  cabelo?: string;
+  cabeloLongo?: boolean;
+}
 
 export const AGENT_BY_ID: Record<string, AgentConfig> = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
 
 const CORES_EXTRAS = ['#e8573a', '#3f8fd9', '#2fa86b', '#c94fb0', '#e8a92a', '#2ab0c9', '#7a5ad9'];
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
 /**
- * Bot que mandou status para o Worker mas ainda não está na lista acima:
- * ele aparece no convés com bandana, até você cadastrar aqui.
+ * Visual de um bot: o perfil que ele mesmo mandou, por cima do que está
+ * cadastrado acima, por cima de um padrão (convés, bandana, cor pelo id).
  */
-export function configDoBot(id: string): AgentConfig {
-  if (AGENT_BY_ID[id]) return AGENT_BY_ID[id];
+export function configDoBot(id: string, perfil?: PerfilBot): AgentConfig {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const nome = id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  return { id, nome, funcao: 'Bot do bando (ainda sem cadastro)', lugar: 'conves', acessorio: 'bandana', cor: CORES_EXTRAS[h % CORES_EXTRAS.length], cabelo: '#3a2a1a' };
+  const padrao: AgentConfig = AGENT_BY_ID[id] ?? {
+    id,
+    nome: id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    funcao: 'Bot do bando',
+    lugar: 'conves',
+    acessorio: 'bandana',
+    cor: CORES_EXTRAS[h % CORES_EXTRAS.length],
+    cabelo: '#3a2a1a',
+  };
+  if (!perfil) return padrao;
+  return {
+    ...padrao,
+    nome: perfil.nome?.trim() || padrao.nome,
+    funcao: perfil.funcao?.trim() || padrao.funcao,
+    lugar: LUGARES.includes(perfil.lugar as Lugar) ? (perfil.lugar as Lugar) : padrao.lugar,
+    acessorio: ACESSORIOS.includes(perfil.acessorio as Acessorio) ? (perfil.acessorio as Acessorio) : padrao.acessorio,
+    cor: perfil.cor && HEX.test(perfil.cor) ? perfil.cor : padrao.cor,
+    cabelo: perfil.cabelo && HEX.test(perfil.cabelo) ? perfil.cabelo : padrao.cabelo,
+    cabeloLongo: perfil.cabeloLongo ?? padrao.cabeloLongo,
+  };
 }

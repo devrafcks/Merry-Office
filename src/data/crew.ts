@@ -20,7 +20,7 @@ export interface Crew {
 export function buildCrew(s: Snapshot): Crew[] {
   const out: Crew[] = [];
   for (const b of s.bots) {
-    const cfg = configDoBot(b.id);
+    const cfg = configDoBot(b.id, b.perfil);
     out.push({ key: `bot:${b.id}`, tipo: 'bot', nome: cfg.nome, funcao: cfg.funcao, estado: b.estado, acao: b.acao, tarefa: b.tarefa, desde: b.desde, atualizado: b.atualizado, eventos: b.eventos, cfg });
   }
   for (const se of s.sessoes) {

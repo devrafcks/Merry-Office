@@ -44,6 +44,8 @@ export interface PermissionPending {
 /** Um bot do bando (Grok Bot), vindo do Worker bando-status. */
 export interface BotState {
   id: string;
+  /** visual e nome que o próprio bot mandou (opcional) */
+  perfil?: import('../agents.config.ts').PerfilBot;
   estado: Estado;
   acao: string;
   tarefa?: string;

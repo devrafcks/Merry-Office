@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { getRequestListener } from '@hono/node-server';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { receberStatusLocal, startBando } from './bando.ts';
+import { receberStatusLocal, removerBot, startBando } from './bando.ts';
 import { decidir, handleHook, pedirPermissao, type HookPayload } from './claude/hooks.ts';
 import { startScanner } from './claude/scanner.ts';
 import { env } from './env.ts';
@@ -83,6 +83,20 @@ app.post('/api/status', async (c) => {
   }
   const r = receberStatusLocal(await c.req.json().catch(() => null));
   return r.ok ? c.json(r) : c.json(r, 400);
+});
+
+// um bot se exclui (mesmo token do Worker): sai do navio e do Worker
+app.delete('/api/agents/:id', async (c) => {
+  if (env.bandoToken && c.req.header('authorization') !== `Bearer ${env.bandoToken}`) return c.json({ erro: 'token inválido' }, 401);
+  const r = await removerBot(c.req.param('id'));
+  return c.json(r, r.ok ? 200 : 404);
+});
+
+// botão "Remover do navio" do painel lateral
+app.post('/api/bots/:id/remover', async (c) => {
+  if (!c.req.header('origin')) return c.text('origem obrigatória', 403);
+  const r = await removerBot(c.req.param('id'));
+  return c.json(r, r.ok ? 200 : 400);
 });
 
 // eventos dos hooks do Claude Code

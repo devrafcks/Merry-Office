@@ -1,5 +1,4 @@
 import { EventEmitter } from 'node:events';
-import { AGENTS } from '../agents.config.ts';
 import type { AgentEvent, BotState, DayStats, Estado, SessionState, Snapshot, TerminalLine } from '../shared/types.ts';
 import { diaSP } from '../shared/time.ts';
 import { contaDoCaminho, env } from './env.ts';
@@ -35,17 +34,13 @@ class Store extends EventEmitter {
   hooks: Snapshot['hooks'] = { instalados: false };
   /** clientes do navegador conectados e se a aba está visível */
   clientes = new Map<string, { visivel: boolean }>();
-  /** bots que já mandaram algum status (os outros são só o lugar reservado) */
-  botsComSinal = new Set<string>();
+  /** de onde veio cada bot: do Worker na nuvem ou direto no localhost */
+  origemBot = new Map<string, 'worker' | 'local'>();
   private debounce: NodeJS.Timeout | null = null;
 
   constructor() {
     super();
     this.setMaxListeners(100);
-    const agora = new Date().toISOString();
-    for (const a of AGENTS) {
-      this.bots.set(a.id, { id: a.id, estado: 'ocioso', acao: 'sem sinal do Grok Bot', desde: agora, atualizado: agora, eventos: [] });
-    }
   }
 
   changed() {
@@ -72,6 +67,13 @@ class Store extends EventEmitter {
       this.changed();
     }
     return b;
+  }
+
+  removeBot(id: string): boolean {
+    const tinha = this.bots.delete(id);
+    this.origemBot.delete(id);
+    if (tinha) this.changed();
+    return tinha;
   }
 
   snapshot(): Snapshot {

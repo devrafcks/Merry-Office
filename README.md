@@ -207,11 +207,41 @@ requests.post("https://bando-status.coachup.workers.dev/status",
 | `tarefa` | não | título da tarefa (até 140 caracteres) |
 | `ts` | não | data ISO; sem ela, vale a hora de chegada |
 
-Um bot com id que ainda não está no `agents.config.ts` aparece no convés, de bandana, até você cadastrar. Os 14 do bando já cadastrados: luffy, nami, vegapunk, rodrigo, sanji, robin, morgans, franky, luca, jinbe, law, zoro, smoker e belinda.
+### A tripulação é automática
+
+Ninguém aparece só por estar cadastrado: **um bot entra no navio quando manda o primeiro status e sai quando é excluído**. Não precisa mexer em nada no Merry Office para criar ou tirar alguém.
+
+Para o bot criar o próprio boneco, mande um `perfil` junto com o status (basta uma vez; ele fica guardado):
+
+```bash
+curl -X POST https://bando-status.coachup.workers.dev/status \
+  -H "Authorization: Bearer $BANDO_STATUS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"agent":"pesquisa","estado":"trabalhando","acao":"lendo relatórios","perfil":{"nome":"Grok Pesquisa","funcao":"Pesquisa de mercado","lugar":"reuniao","acessorio":"oculos_cientista","cor":"#7a52e0","cabelo":"#e8e8e8"}}'
+```
+
+| Campo do perfil | Valores |
+| --- | --- |
+| `nome`, `funcao` | texto (até 40 e 80 caracteres) |
+| `lugar` | um dos lugares do navio (lista em Tripulação, abaixo) |
+| `acessorio` | um dos acessórios (lista em Tripulação, abaixo) |
+| `cor`, `cabelo` | cor em `#rrggbb` (roupa e cabelo) |
+| `cabeloLongo` | `true` ou `false` |
+
+Sem perfil, vale o visual do `agents.config.ts` (se o id estiver lá) ou um padrão: convés, bandana e uma cor tirada do id.
+
+Para tirar um bot do navio quando ele for excluído no Grok Bot:
+
+```bash
+curl -X DELETE https://bando-status.coachup.workers.dev/agents/pesquisa \
+  -H "Authorization: Bearer $BANDO_STATUS_TOKEN"
+```
+
+Também dá para remover pela tela: clique no bot e use **Remover do navio** no fim do painel. Se ele mandar status de novo depois, ele volta.
 
 ### Bot no mesmo computador
 
-Um bot que roda nesta máquina pode mandar o status direto para o Merry Office, sem passar pelo Worker. É o mesmo formato e o mesmo token, só muda o endereço:
+Um bot que roda nesta máquina pode mandar o status (e o perfil) direto para o Merry Office, sem passar pelo Worker, e se excluir com `DELETE http://localhost:4848/api/agents/<id>`. É o mesmo formato e o mesmo token, só muda o endereço:
 
 ```bash
 curl -X POST http://localhost:4848/api/status \
@@ -224,7 +254,7 @@ Bots em outros computadores ou na nuvem usam o Worker, porque o localhost só é
 
 ### Rotas do Worker
 
-Outras rotas (com o mesmo token): `GET /agents` (último estado e 50 eventos de cada bot) e `GET /stream` (Server-Sent Events). Um bot que fica 30 minutos sem mandar nada passa para ocioso. O Worker guarda só estado, ação curta e título da tarefa, nunca conteúdo de conversa.
+Outras rotas (com o mesmo token): `GET /agents` (último estado, perfil e 50 eventos de cada bot), `GET /stream` (Server-Sent Events) e `DELETE /agents/<id>` (tira o bot do navio). Um bot que fica 30 minutos sem mandar nada passa para ocioso. O Worker guarda só estado, ação curta e título da tarefa, nunca conteúdo de conversa.
 
 ### Manutenção do Worker
 
@@ -236,9 +266,11 @@ pnpm worker:dev             # roda o Worker localmente na porta 8787
 
 O Worker usa um Durable Object (funciona no plano grátis do Cloudflare), no lugar do KV, que aceita só mil gravações por dia.
 
+Depois de publicar uma versão nova, o Durable Object pode continuar com o código antigo enquanto recebe consultas sem parar. Se uma rota nova responder "rota não encontrada", desligue o Merry Office por uns dois minutos (`pnpm autostart:remove`) e ligue de novo (`pnpm autostart:install`).
+
 ## Tripulação
 
-Edite `agents.config.ts` para mudar nome, função, lugar no navio, acessório e cores de cada bot. O `id` precisa ser o mesmo que o bot manda no campo `agent`.
+`agents.config.ts` guarda o visual padrão dos bots que você já conhece (nome, função, lugar, acessório e cores). Ele não faz ninguém aparecer: o bot só entra quando manda status. O `id` precisa ser o mesmo que o bot manda no campo `agent`, e o perfil que o próprio bot mandar vale por cima do que estiver aqui.
 
 - Lugares: `figura_proa`, `pomar`, `cabine`, `cozinha`, `leitura`, `bancada`, `porao`, `enfermaria`, `gavea`, `vigia`, `reuniao`, `conves`.
 - Acessórios: `chapeu_palha`, `tres_espadas`, `pirulito`, `oculos_cientista`, `tangerina`, `megafone`, `livro`, `jornal`, `oculos_escuros`, `boina`, `colar_contas`, `gorro_pelucia`, `luneta`, `prancheta`, `bandana`.

@@ -13,10 +13,25 @@ interface Props {
   onClose: () => void;
   decidir: (id: string, d: 'allow' | 'deny') => Promise<string | null>;
   aprovacaoPeloNavegador: boolean;
+  remover: (id: string) => Promise<string | null>;
 }
 
-export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPeloNavegador }: Props) {
+export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPeloNavegador, remover }: Props) {
   const [erro, setErro] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState(false);
+  const [erroRemover, setErroRemover] = useState<string | null>(null);
+  const idBot = c.tipo === 'bot' ? c.key.replace(/^bot:/, '') : null;
+
+  async function tirarDoNavio() {
+    if (!idBot) return;
+    if (!confirmar) {
+      setConfirmar(true);
+      return;
+    }
+    const e = await remover(idBot);
+    if (e) setErroRemover(e);
+    else onClose();
+  }
   const [enviando, setEnviando] = useState(false);
   const s = c.sessao;
   const cor = c.cfg?.cor ?? (s ? corDoProjeto(s.projeto) : '#8a5a32');
@@ -152,6 +167,14 @@ export function SidePanel({ c, aba, setAba, agora, onClose, decidir, aprovacaoPe
               </li>
             ))}
           </ol>
+        )}
+        {idBot && (
+          <div className="remover">
+            <button className={confirmar ? 'confirmar' : ''} onClick={tirarDoNavio} onBlur={() => setConfirmar(false)}>
+              {confirmar ? `Confirmar: tirar ${c.nome} do navio` : 'Remover do navio'}
+            </button>
+            <p>{erroRemover ?? 'Some daqui e do Worker. Se o bot mandar status de novo, ele volta.'}</p>
+          </div>
         )}
       </div>
     </aside>

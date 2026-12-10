@@ -50,7 +50,7 @@ const ICONE_VISAO: Record<Visao, ReactNode> = {
 const NOME_VISAO: Record<Visao, string> = { navio: 'Navio', quadro: 'Quadro', lista: 'Lista' };
 
 export function App() {
-  const { snap, conexao, decidir } = useLive(MOCK);
+  const { snap, conexao, decidir, remover } = useLive(MOCK);
   const palco = useRef<HTMLDivElement>(null);
   const cena = useRef<MerryScene | null>(null);
   const [cenaPronta, setCenaPronta] = useState(false);
@@ -269,6 +269,7 @@ export function App() {
             onClose={() => setSel(null)}
             decidir={decidir}
             aprovacaoPeloNavegador={snap.aprovacaoPeloNavegador}
+            remover={remover}
           />
         )}
 

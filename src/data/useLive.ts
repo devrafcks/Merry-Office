@@ -72,5 +72,27 @@ export function useLive(mock: boolean) {
     [mock],
   );
 
-  return { snap, conexao, decidir };
+  const remover = useCallback(
+    async (id: string): Promise<string | null> => {
+      if (mock) {
+        mockRef.current?.remover(id);
+        if (mockRef.current) setSnap(mockRef.current.snapshot());
+        return null;
+      }
+      try {
+        const res = await fetch(`/api/bots/${encodeURIComponent(id)}/remover`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        });
+        const body = await res.json().catch(() => ({}));
+        return res.ok ? null : body.erro || 'não deu para remover';
+      } catch {
+        return 'o servidor do Merry Office não respondeu';
+      }
+    },
+    [mock],
+  );
+
+  return { snap, conexao, decidir, remover };
 }

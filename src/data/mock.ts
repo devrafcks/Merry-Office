@@ -17,7 +17,6 @@ const ACOES: Record<string, string[]> = {
   law: ['rodando testes', 'caçando bug', 'escrevendo teste e2e'],
   zoro: ['postando no LinkedIn', 'respondendo comentários', 'agendando post'],
   smoker: ['auditando LGPD', 'revisando acessos', 'varrendo segredos'],
-  belinda: ['organizando a agenda', 'preparando a pauta', 'confirmando reunião'],
 };
 
 const ACOES_CLAUDE = ['editando App.tsx', 'rodando testes', 'lendo PR #312', 'procurando no código', 'fazendo commit', 'instalando pacotes', 'compilando', 'lendo schema.sql'];
@@ -70,7 +69,7 @@ export function createMock() {
   });
 
   const novo = iso(60_000);
-  bots.push({ id: 'grok-pesquisa', estado: 'trabalhando', acao: 'lendo relatórios', desde: novo, atualizado: novo, eventos: [{ ts: novo, estado: 'trabalhando', acao: 'lendo relatórios' }] });
+  bots.push({ id: 'grok-pesquisa', perfil: { nome: 'Grok Pesquisa', funcao: 'Pesquisa de mercado', lugar: 'reuniao', acessorio: 'oculos_cientista', cor: '#7a52e0', cabelo: '#e8e8e8' }, estado: 'trabalhando', acao: 'lendo relatórios', desde: novo, atualizado: novo, eventos: [{ ts: novo, estado: 'trabalhando', acao: 'lendo relatórios' }] });
 
   let n = 0;
   const sessoes: SessionState[] = [];
@@ -160,6 +159,10 @@ export function createMock() {
         aprovacaoPeloNavegador: true,
         agora: iso(),
       };
+    },
+    remover(id: string) {
+      const i = bots.findIndex((b) => b.id === id);
+      if (i >= 0) bots.splice(i, 1);
     },
     decidir(id: string, decisao: 'allow' | 'deny') {
       const s = sessoes.find((x) => x.pendente?.id === id);

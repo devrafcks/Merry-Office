@@ -3,6 +3,10 @@
 //   POST /status   { agent, estado, acao, tarefa?, ts? }   (Authorization: Bearer <token>)
 //   GET  /agents   último estado de cada bot + 50 eventos recentes
 //   GET  /stream   Server-Sent Events com cada mudança
+//   DELETE /agents/<id>   tira o bot do navio (ele volta se mandar status de novo)
+//
+// O status pode trazer um "perfil" opcional para o bot criar o próprio boneco:
+//   { nome, funcao, lugar, acessorio, cor: "#rrggbb", cabelo: "#rrggbb", cabeloLongo }
 //
 // Guarda só estado, ação curta e título da tarefa. Nunca conteúdo de conversa.
 import { DurableObject } from 'cloudflare:workers';
@@ -27,8 +31,37 @@ interface Evento {
   tarefa?: string;
 }
 
+interface Perfil {
+  nome?: string;
+  funcao?: string;
+  lugar?: string;
+  acessorio?: string;
+  cor?: string;
+  cabelo?: string;
+  cabeloLongo?: boolean;
+}
+
+function lerPerfil(v: unknown): Perfil | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const p = v as Record<string, unknown>;
+  const hex = (x: unknown) => (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x) ? x : undefined);
+  const palavra = (x: unknown) => (typeof x === 'string' && /^[a-z_]{1,24}$/.test(x) ? x : undefined);
+  const perfil: Perfil = {
+    nome: p.nome ? limpar(p.nome, 40) : undefined,
+    funcao: p.funcao ? limpar(p.funcao, 80) : undefined,
+    lugar: palavra(p.lugar),
+    acessorio: palavra(p.acessorio),
+    cor: hex(p.cor),
+    cabelo: hex(p.cabelo),
+    cabeloLongo: typeof p.cabeloLongo === 'boolean' ? p.cabeloLongo : undefined,
+  };
+  const limpo = Object.fromEntries(Object.entries(perfil).filter(([, x]) => x !== undefined && x !== ''));
+  return Object.keys(limpo).length ? (limpo as Perfil) : undefined;
+}
+
 interface Agente {
   id: string;
+  perfil?: Perfil;
   estado: Estado;
   acao: string;
   tarefa?: string;
@@ -66,7 +99,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') {
-      return new Response('bando-status no ar. Use POST /status, GET /agents ou GET /stream com o token.\n');
+      return new Response('bando-status v2 no ar. Use POST /status, GET /agents, GET /stream ou DELETE /agents/<id> com o token.\n');
     }
     if (!env.BANDO_STATUS_TOKEN) return json({ erro: 'BANDO_STATUS_TOKEN não configurado no Worker' }, 503);
     if (!tokenOk(req, env)) return json({ erro: 'token inválido' }, 401);
@@ -84,6 +117,8 @@ export class Bando extends DurableObject<Env> {
     if (req.method === 'POST' && pathname === '/status') return this.status(req);
     if (req.method === 'GET' && pathname === '/agents') return json({ agents: await this.todos() });
     if (req.method === 'GET' && pathname === '/stream') return this.stream();
+    const apagar = pathname.match(/^\/agents\/([a-z0-9][a-z0-9_-]{0,31})$/);
+    if (req.method === 'DELETE' && apagar) return this.excluir(apagar[1]);
     return json({ erro: 'rota não encontrada' }, 404);
   }
 
@@ -116,8 +151,10 @@ export class Bando extends DurableObject<Env> {
     }
 
     const evento: Evento = { ts, estado, acao, ...(tarefa ? { tarefa } : {}) };
+    const perfil = lerPerfil(body.perfil) ?? anterior?.perfil;
     const agente: Agente = {
       id,
+      ...(perfil ? { perfil } : {}),
       estado,
       acao,
       ...(tarefa ? { tarefa } : {}),
@@ -134,6 +171,12 @@ export class Bando extends DurableObject<Env> {
 
     this.transmitir('agent', agente);
     return json({ ok: true, agent: agente });
+  }
+
+  private async excluir(id: string): Promise<Response> {
+    const existia = await this.ctx.storage.delete(`agent:${id}`);
+    if (existia) this.transmitir('removido', { id });
+    return json({ ok: true, removido: existia }, existia ? 200 : 404);
   }
 
   async alarm(): Promise<void> {
