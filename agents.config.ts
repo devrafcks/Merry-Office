@@ -41,15 +41,17 @@ export interface AgentConfig {
   cor: string;
   /** Cor do cabelo */
   cabelo: string;
+  /** Cabelo comprido até os ombros */
+  cabeloLongo?: boolean;
 }
 
 export const AGENTS: AgentConfig[] = [
   { id: 'luffy', nome: 'Luffy', funcao: 'Capitão e líder do time de tecnologia', lugar: 'figura_proa', acessorio: 'chapeu_palha', cor: '#d93a2b', cabelo: '#1d1d24' },
-  { id: 'nami', nome: 'Nami', funcao: 'Prospecção freelance', lugar: 'pomar', acessorio: 'tangerina', cor: '#3f8fd9', cabelo: '#f28a2e' },
+  { id: 'nami', nome: 'Nami', funcao: 'Prospecção freelance', lugar: 'pomar', acessorio: 'tangerina', cor: '#3f8fd9', cabelo: '#f28a2e', cabeloLongo: true },
   { id: 'vegapunk', nome: 'Vegapunk', funcao: 'SaaS e produto', lugar: 'cabine', acessorio: 'oculos_cientista', cor: '#f2f2f2', cabelo: '#7a4b9e' },
   { id: 'rodrigo', nome: 'Rodrigo', funcao: 'CMO', lugar: 'cabine', acessorio: 'megafone', cor: '#2f6e4a', cabelo: '#4a2f1d' },
   { id: 'sanji', nome: 'Sanji', funcao: 'Vagas e currículos', lugar: 'cozinha', acessorio: 'pirulito', cor: '#26324a', cabelo: '#f2d24a' },
-  { id: 'robin', nome: 'Robin', funcao: 'Slack da T2', lugar: 'leitura', acessorio: 'livro', cor: '#6b3fa0', cabelo: '#1d1d2e' },
+  { id: 'robin', nome: 'Robin', funcao: 'Slack da T2', lugar: 'leitura', acessorio: 'livro', cor: '#6b3fa0', cabelo: '#1d1d2e', cabeloLongo: true },
   { id: 'morgans', nome: 'Morgans', funcao: 'Radar de notícias', lugar: 'leitura', acessorio: 'jornal', cor: '#c9a227', cabelo: '#f5f0e1' },
   { id: 'franky', nome: 'Franky', funcao: 'IA e dados', lugar: 'bancada', acessorio: 'oculos_escuros', cor: '#e8573a', cabelo: '#2ab0e8' },
   { id: 'luca', nome: 'Luca', funcao: 'Front-end e web design', lugar: 'bancada', acessorio: 'boina', cor: '#e84a8a', cabelo: '#5a3a22' },
@@ -57,7 +59,7 @@ export const AGENTS: AgentConfig[] = [
   { id: 'law', nome: 'Law', funcao: 'QA e testes', lugar: 'enfermaria', acessorio: 'gorro_pelucia', cor: '#f2c230', cabelo: '#1d1d24' },
   { id: 'zoro', nome: 'Zoro', funcao: 'LinkedIn', lugar: 'gavea', acessorio: 'tres_espadas', cor: '#3a7a3a', cabelo: '#5fc25f' },
   { id: 'smoker', nome: 'Smoker', funcao: 'Segurança e LGPD', lugar: 'vigia', acessorio: 'luneta', cor: '#7a8a99', cabelo: '#e8e8e8' },
-  { id: 'belinda', nome: 'Assistente da Belinda', funcao: 'Assistente executiva', lugar: 'reuniao', acessorio: 'prancheta', cor: '#b5651d', cabelo: '#8a4b2a' },
+  { id: 'belinda', nome: 'Assistente da Belinda', funcao: 'Assistente executiva', lugar: 'reuniao', acessorio: 'prancheta', cor: '#b5651d', cabelo: '#8a4b2a', cabeloLongo: true },
 ];
 
 export const AGENT_BY_ID: Record<string, AgentConfig> = Object.fromEntries(AGENTS.map((a) => [a.id, a]));

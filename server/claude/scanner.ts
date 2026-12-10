@@ -268,8 +268,7 @@ async function listarJsonl(dir: string, prof = 0, out: string[] = []): Promise<s
 async function scanTokens() {
   const hoje = diaSP();
   if (store.stats.data !== hoje) {
-    const concluidas = 0;
-    store.stats = { ...emptyStats(hoje), tarefasConcluidas: concluidas };
+    store.stats = emptyStats(hoje);
     offsets.clear();
     vistos.clear();
     porSessao.clear();
@@ -377,7 +376,22 @@ async function cicloRapido() {
   }
 }
 
+async function checarHooks() {
+  try {
+    const txt = await readFile(join(env.claudeHome, 'settings.json'), 'utf8');
+    const instalados = txt.includes('merry-hook.mjs');
+    if (instalados !== store.hooks.instalados) {
+      store.hooks = { ...store.hooks, instalados };
+      store.changed();
+    }
+  } catch {
+    /* sem settings.json */
+  }
+}
+
 export async function startScanner() {
+  await checarHooks();
+  setInterval(checarHooks, 20_000);
   await indexTranscripts();
   await cicloRapido();
   await scanTokens().catch((e) => console.error('[merry] erro contando tokens:', e));
