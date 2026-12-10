@@ -18,7 +18,8 @@ function aplicar(remotos: RemoteAgent[]) {
   for (const r of remotos) {
     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(r.id) || !ESTADOS.includes(r.estado)) continue;
     const b = store.ensureBot(r.id);
-    if (b.atualizado === r.atualizado && b.estado === r.estado && b.acao === r.acao) continue;
+    // só aplica se o Worker tiver algo mais novo (status local pode ter chegado antes)
+    if (r.atualizado <= b.atualizado) continue;
     b.estado = r.estado;
     b.acao = r.acao;
     b.tarefa = r.tarefa;
@@ -59,4 +60,27 @@ export function startBando() {
   store.bando = { configurado: true, online: false };
   consultar();
   setInterval(consultar, env.bandoPollS * 1000);
+}
+
+const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const limpar = (v: unknown, n = 140) =>
+  String(v ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, n);
+
+/**
+ * POST /api/status no próprio localhost, mesmo formato do Worker.
+ * Serve para bots que rodam neste computador e não precisam passar pela nuvem.
+ */
+export function receberStatusLocal(body: any): { ok: true } | { ok: false; erro: string } {
+  if (!body || typeof body !== 'object') return { ok: false, erro: 'corpo precisa ser JSON' };
+  const id = limpar(body.agent, 32).toLowerCase();
+  if (!ID_RE.test(id)) return { ok: false, erro: 'campo "agent" inválido (use letras minúsculas, números, - ou _)' };
+  const estado = String(body.estado ?? '') as Estado;
+  if (!ESTADOS.includes(estado)) return { ok: false, erro: `campo "estado" precisa ser um de: ${ESTADOS.join(', ')}` };
+  const b = store.ensureBot(id);
+  store.setEstado(b, estado, limpar(body.acao), body.tarefa ? limpar(body.tarefa) : '');
+  return { ok: true };
 }

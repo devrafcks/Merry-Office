@@ -88,12 +88,16 @@ Abra http://localhost:4848.
 ### Deixar sempre ligado (Windows)
 
 ```bash
-pnpm autostart:install   # cria a tarefa "Merry Office" e já liga agora
-pnpm autostart:status    # mostra se está rodando
-pnpm autostart:remove    # apaga a tarefa e desliga
+pnpm autostart:install   # coloca na inicialização do Windows e já liga agora
+pnpm autostart:status    # mostra se está instalado e rodando
+pnpm autostart:remove    # tira da inicialização e desliga
 ```
 
-Ele liga sozinho quando você entra no Windows, sem janela de terminal, e reinicia o servidor se ele cair. O log fica em `logs/merry.log`. Antes de instalar, feche o `pnpm dev`, porque os dois usam a porta 4848. Para rodar o mesmo supervisor em primeiro plano: `pnpm sempre`.
+Não precisa de administrador: o instalador põe um atalho `Merry Office.vbs` na pasta de Inicialização do seu usuário. Ele liga sozinho quando você entra no Windows, sem janela de terminal, e reinicia o servidor se ele cair.
+
+Se o PowerShell disser que não conhece o `pnpm`, rode os scripts direto com o Node: `node scripts/autostart.mjs install` (ou `status`, `remove`).
+
+Depois de mudar o código, rode `pnpm autostart:install` de novo para reiniciar com a versão nova (o build é refeito sozinho). O log fica em `logs/merry.log`. Antes de instalar, feche o `pnpm dev`, porque os dois usam a porta 4848. Para rodar o mesmo supervisor em primeiro plano: `pnpm sempre`.
 
 No Linux ou macOS, rode `pnpm sempre` num serviço (systemd, launchd ou pm2), ou use o Docker (abaixo).
 
@@ -185,6 +189,21 @@ requests.post("https://bando-status.coachup.workers.dev/status",
 | `ts` | não | data ISO; sem ela, vale a hora de chegada |
 
 Um bot com id que ainda não está no `agents.config.ts` aparece no convés, de bandana, até você cadastrar. Os 14 do bando já cadastrados: luffy, nami, vegapunk, rodrigo, sanji, robin, morgans, franky, luca, jinbe, law, zoro, smoker e belinda.
+
+### Bot no mesmo computador
+
+Um bot que roda nesta máquina pode mandar o status direto para o Merry Office, sem passar pelo Worker. É o mesmo formato e o mesmo token, só muda o endereço:
+
+```bash
+curl -X POST http://localhost:4848/api/status \
+  -H "Authorization: Bearer $BANDO_STATUS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"agent":"zoro","estado":"trabalhando","acao":"agendando post"}'
+```
+
+Bots em outros computadores ou na nuvem usam o Worker, porque o localhost só é acessível desta máquina.
+
+### Rotas do Worker
 
 Outras rotas (com o mesmo token): `GET /agents` (último estado e 50 eventos de cada bot) e `GET /stream` (Server-Sent Events). Um bot que fica 30 minutos sem mandar nada passa para ocioso. O Worker guarda só estado, ação curta e título da tarefa, nunca conteúdo de conversa.
 

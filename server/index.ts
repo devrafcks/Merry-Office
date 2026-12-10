@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { getRequestListener } from '@hono/node-server';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { startBando } from './bando.ts';
+import { receberStatusLocal, startBando } from './bando.ts';
 import { decidir, handleHook, pedirPermissao, type HookPayload } from './claude/hooks.ts';
 import { startScanner } from './claude/scanner.ts';
 import { env } from './env.ts';
@@ -73,6 +73,16 @@ app.post('/api/presence', async (c) => {
   const cl = store.clientes.get(cliente);
   if (cl) cl.visivel = !!visivel;
   return c.json({ ok: true });
+});
+
+// status de um bot que roda neste computador (mesmo formato do Worker)
+app.post('/api/status', async (c) => {
+  if (env.bandoToken) {
+    const auth = c.req.header('authorization') || '';
+    if (auth !== `Bearer ${env.bandoToken}`) return c.json({ erro: 'token inválido' }, 401);
+  }
+  const r = receberStatusLocal(await c.req.json().catch(() => null));
+  return r.ok ? c.json(r) : c.json(r, 400);
 });
 
 // eventos dos hooks do Claude Code
