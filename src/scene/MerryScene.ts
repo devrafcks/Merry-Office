@@ -41,6 +41,11 @@ export class MerryScene {
   private gulls = new Gulls();
   private noite = new Graphics();
   private brilhos = new Graphics();
+  /** acompanha o balanço do navio para o brilho das lanternas não precisar ser redesenhado */
+  private brilhosC = new Container();
+  private escDesenhada = -1;
+  private espumaFixa = false;
+  private quadro = 0;
   private ui = new Container();
   private chars = new Map<string, Character>();
   private boats = new Map<string, Boat>();
@@ -74,7 +79,7 @@ export class MerryScene {
       antialias: true,
       backgroundColor: 0x1b5f9e,
       autoDensity: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: Math.min(window.devicePixelRatio || 1, 1.5),
       powerPreference: 'high-performance',
     });
     s.app = app;
@@ -91,13 +96,15 @@ export class MerryScene {
 
   private montar() {
     const { app, root } = this;
-    app.ticker.maxFPS = 50;
+    app.ticker.maxFPS = 45;
     app.stage.addChild(root);
     this.shipC.addChild(this.ship.view);
     this.shipC.pivot.set(840, AGUA);
     this.shipC.position.set(840, AGUA);
     this.brilhos.blendMode = 'add';
-    root.addChild(this.sky.view, this.gulls.view, this.seaBack.view, this.shipC, this.seaFront.view, this.espumaCasco, this.boatsLayer, this.noite, this.brilhos, this.ui);
+    root.addChild(this.sky.view, this.gulls.view, this.seaBack.view, this.shipC, this.seaFront.view, this.espumaCasco, this.boatsLayer, this.noite, this.brilhosC, this.ui);
+    this.brilhosC.addChild(this.brilhos);
+    this.brilhosC.pivot.set(840, AGUA);
 
     // clicar no mar (fora de alguém) fecha a seleção
     app.stage.eventMode = 'static';
@@ -371,39 +378,46 @@ export class MerryScene {
     // o Merry balança com as ondas
     this.shipC.rotation = Math.sin(t * 0.55) * 0.011 + Math.sin(t * 1.3) * 0.003;
     this.shipC.y = AGUA + Math.sin(t * 0.8) * 4;
-    this.ship.update(t);
+    if (this.quadro++ % 3 === 0) this.ship.update(t);
 
     // reflexo escuro e espuma onde o casco encosta na água
     const ec = this.espumaCasco;
-    ec.clear();
-    ec.moveTo(330, AGUA + 6);
-    for (let x = 330; x <= 1420; x += 30) ec.lineTo(x, AGUA + 30 + Math.sin(x * 0.03 + t * 1.4) * 6);
-    ec.lineTo(1420, AGUA + 6).closePath().fill({ color: 0x0b2a4a, alpha: 0.22 });
-    for (let i = 0; i < 26; i++) {
-      const x = 340 + i * 43 + Math.sin(t * 1.1 + i) * 6;
-      const y = AGUA + 2 + Math.sin(x * 0.018 + t * 1.6) * 5;
-      ec.ellipse(x, y, 16 + Math.sin(t * 2 + i * 1.7) * 5, 4).fill({ color: 0xffffff, alpha: 0.75 });
+    if (!this.espumaFixa) {
+      this.espumaFixa = true;
+      const pts: number[] = [330, AGUA + 6];
+      for (let x = 330; x <= 1420; x += 30) pts.push(x, AGUA + 30 + Math.sin(x * 0.03) * 6);
+      pts.push(1420, AGUA + 6);
+      ec.poly(pts).fill({ color: 0x0b2a4a, alpha: 0.22 });
+      for (let i = 0; i < 26; i++) {
+        const x = 340 + i * 43;
+        ec.ellipse(x, AGUA + 2 + Math.sin(x * 0.018) * 5, 15 + (i % 3) * 4, 4).fill({ color: 0xffffff, alpha: 0.75 });
+      }
     }
+    ec.x = Math.sin(t * 1.1) * 7;
+    ec.y = Math.sin(t * 1.6) * 2.5;
 
     for (const b of this.boats.values()) b.update(t);
     for (const ch of this.chars.values()) ch.update(t, dt);
 
     // noite
-    const n = this.noite;
-    n.clear();
-    if (esc > 0.01) n.rect(-1400, -800, W + 2800, H + 1600).fill({ color: 0x0a1640, alpha: esc * 0.45 });
-
-    // brilho das lanternas
-    const g = this.brilhos;
-    g.clear();
-    for (const l of LANTERNAS) {
-      const p = this.root.toLocal(this.shipC.toGlobal(l));
-      const pisca = 0.9 + Math.sin(t * 9 + l.x) * 0.06 + Math.sin(t * 23 + l.y) * 0.04;
-      const forca = (l.interna ? 0.22 + esc * 0.5 : esc * 0.85) * pisca;
-      if (forca < 0.02) continue;
-      const cor = l.interna ? 0xffb347 : 0xff8a3a;
-      for (const [r, a] of [[90, 0.08], [55, 0.14], [28, 0.25]] as const) g.circle(p.x, p.y, r).fill({ color: cor, alpha: a * forca });
+    // noite e brilho das lanternas: redesenha só quando o céu escurece ou clareia de verdade
+    if (Math.abs(esc - this.escDesenhada) > 0.02) {
+      this.escDesenhada = esc;
+      const n = this.noite;
+      n.clear();
+      if (esc > 0.01) n.rect(-1400, -800, W + 2800, H + 1600).fill({ color: 0x0a1640, alpha: esc * 0.45 });
+      const g = this.brilhos;
+      g.clear();
+      for (const l of LANTERNAS) {
+        const forca = l.interna ? 0.22 + esc * 0.5 : esc * 0.85;
+        if (forca < 0.02) continue;
+        const cor = l.interna ? 0xffb347 : 0xff8a3a;
+        for (const [r, a] of [[90, 0.08], [55, 0.14], [28, 0.25]] as const) g.circle(l.x, l.y, r).fill({ color: cor, alpha: a * forca });
+      }
     }
+    this.brilhosC.position.copyFrom(this.shipC.position);
+    this.brilhosC.rotation = this.shipC.rotation;
+    this.brilhosC.alpha = 0.92 + Math.sin(t * 9) * 0.05 + Math.sin(t * 23) * 0.03;
 
     // balões e nomes seguem os personagens, sem um cobrir o outro
     const itens: { ch: Character; pb: { x: number; y: number }; pp: { x: number; y: number } }[] = [];

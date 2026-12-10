@@ -65,6 +65,14 @@ export class Character {
   private tempestade = new Graphics();
   private vara = new Graphics();
   private fx = new Graphics();
+  private anelHover = new Graphics();
+  private raio = new Graphics();
+  private boia = new Graphics();
+  private aneisDenDen = new Graphics();
+  private bolha = new Graphics();
+  private desenhado: Estado | null = null;
+  private fxSujo = false;
+  private acumulado = 0;
   private zs: Text[] = [];
   private balao = new Container();
   private balaoBg = new Graphics();
@@ -114,6 +122,7 @@ export class Character {
     this.view.on('pointertap', () => this.opts.onTap?.(this.key));
     this.view.on('pointerover', () => (this.hover = true));
     this.view.on('pointerout', () => (this.hover = false));
+    this.montarEstaticos();
     this.setEstado('ocioso', '');
   }
 
@@ -444,27 +453,45 @@ export class Character {
 
   // ---------- animação ----------
 
-  update(t: number, dt: number) {
-    const e = this.estado;
-    const ft = t + this.fase;
-    this.corpo.position.set(0, 0);
-    this.corpo.scale.set(1, 1 + Math.sin(ft * 2.2) * 0.015);
-    this.cabeca.rotation = 0;
-    this.corpo.rotation = 0;
+  /** Partes animadas que antes eram redesenhadas a cada quadro: agora são desenhadas uma vez. */
+  private montarEstaticos() {
+    this.anel.ellipse(0, 0, 30, 9).stroke({ width: 4, color: 0xffd23a });
+    this.anelHover.ellipse(0, 0, 30, 9).stroke({ width: 4, color: 0xffffff, alpha: 0.6 });
+    this.anel.visible = false;
+    this.anelHover.visible = false;
+    this.view.addChildAt(this.anelHover, 1);
 
-    // piscar
-    this.piscar -= dt;
-    const piscando = this.piscar < 0.12;
-    if (this.piscar < 0) this.piscar = 2.5 + Math.random() * 3;
+    // nuvem de tempestade e raio
+    const y = -140;
+    for (const [x, dy, r] of [[-16, 2, 13], [0, -6, 17], [16, 2, 13], [6, 6, 12], [-8, 6, 12]]) this.tempestade.circle(x, y + dy, r).fill({ color: 0x5a6478 }).stroke({ width: 3, color: OUT });
+    for (const [x, dy, r] of [[-16, 2, 11], [0, -6, 15], [16, 2, 11]]) this.tempestade.circle(x, y + dy - 2, r - 2).fill({ color: 0x737e94 });
+    this.raio.poly([2, y + 14, -6, y + 30, 0, y + 30, -5, y + 44, 9, y + 24, 3, y + 24, 8, y + 14]).fill({ color: 0xffe066 }).stroke({ width: 2, color: OUT });
+    this.tempestade.addChild(this.raio);
 
+    // vara de pescar com boia
+    this.vara.moveTo(20, -24).lineTo(72, -72).stroke({ width: 3.5, color: 0x7a4a2a, cap: 'round' });
+    this.vara.moveTo(72, -72).lineTo(76, 46).stroke({ width: 1.2, color: 0xffffff, alpha: 0.8 });
+    this.boia.circle(0, 0, 4).fill({ color: 0xd93a2b }).stroke({ width: 1.5, color: OUT });
+    this.boia.position.set(76, 46);
+    this.vara.addChild(this.boia);
+
+    // anéis do caracol-telefone tocando
+    for (let i = 0; i < 2; i++) {
+      const r = 10 + i * 7;
+      this.aneisDenDen.moveTo(r * Math.cos(-0.9), r * Math.sin(-0.9)).arc(0, 0, r, -0.9, 0.3).stroke({ width: 2.5, color: 0xd93a2b, alpha: 0.8 - i * 0.3 });
+    }
+    this.aneisDenDen.position.set(46, -18);
+    this.view.addChild(this.aneisDenDen);
+
+    // bolha de quem está cochilando
+    this.bolha.circle(0, 0, 4).fill({ color: 0xcfefff, alpha: 0.8 }).stroke({ width: 1.5, color: OUT });
+    this.bolha.position.set(8, 16);
+    this.cabeca.addChild(this.bolha);
+  }
+
+  /** Boca e sobrancelhas: só mudam quando o estado muda. */
+  private desenharRosto(e: Estado) {
     const dormindo = e === 'ocioso';
-    const feliz = e === 'terminou';
-    this.olhosAbertos.visible = !dormindo && !feliz && e !== 'erro' && !piscando;
-    this.olhosFechados.visible = dormindo || (piscando && e !== 'erro' && !feliz);
-    this.olhosFelizes.visible = feliz;
-    this.olhosPreocupados.visible = e === 'erro';
-
-    // sobrancelhas mudam com o humor
     const sb = this.sobrancelhas;
     sb.clear();
     if (e !== 'erro') {
@@ -494,7 +521,6 @@ export class Character {
       }
     }
 
-    // boca
     const b = this.boca;
     b.clear();
     if (e === 'terminou' || e === 'trabalhando') {
@@ -507,10 +533,33 @@ export class Character {
     } else if (e === 'erro') b.moveTo(-8, 17).quadraticCurveTo(-4, 13, 0, 17).quadraticCurveTo(4, 21, 8, 17).stroke({ width: 2.8, color: OUT, cap: 'round' });
     else if (e === 'pensando') b.ellipse(5, 16, 3, 2.5).fill({ color: 0x8a1f1f }).stroke({ width: 2.2, color: OUT });
     else if (e === 'esperando_voce') b.ellipse(0, 16, 5.5, 6).fill({ color: 0x8a1f1f }).stroke({ width: 2.5, color: OUT });
-    else if (dormindo) {
-      b.moveTo(-4, 16).quadraticCurveTo(0, 18, 4, 16).stroke({ width: 2.4, color: OUT, cap: 'round' });
-      b.circle(7 + Math.sin(ft * 1.2) * 0.5, 16, 2.5 + Math.abs(Math.sin(ft * 0.9)) * 2.5).fill({ color: 0xcfefff, alpha: 0.8 }).stroke({ width: 1.5, color: OUT });
-    } else b.moveTo(-7, 13).quadraticCurveTo(0, 20, 7, 13).stroke({ width: 3, color: OUT, cap: 'round' });
+    else if (dormindo) b.moveTo(-4, 16).quadraticCurveTo(0, 18, 4, 16).stroke({ width: 2.4, color: OUT, cap: 'round' });
+    else b.moveTo(-7, 13).quadraticCurveTo(0, 20, 7, 13).stroke({ width: 3, color: OUT, cap: 'round' });
+  }
+
+  update(t: number, dt: number) {
+    const e = this.estado;
+    const ft = t + this.fase;
+    if (this.desenhado !== e) {
+      this.desenharRosto(e);
+      this.desenhado = e;
+    }
+    this.corpo.position.set(0, 0);
+    this.corpo.scale.set(1, 1 + Math.sin(ft * 2.2) * 0.015);
+    this.cabeca.rotation = 0;
+    this.corpo.rotation = 0;
+
+    // piscar
+    this.piscar -= dt;
+    const piscando = this.piscar < 0.12;
+    if (this.piscar < 0) this.piscar = 2.5 + Math.random() * 3;
+
+    const dormindo = e === 'ocioso';
+    const feliz = e === 'terminou';
+    this.olhosAbertos.visible = !dormindo && !feliz && e !== 'erro' && !piscando;
+    this.olhosFechados.visible = dormindo || (piscando && e !== 'erro' && !feliz);
+    this.olhosFelizes.visible = feliz;
+    this.olhosPreocupados.visible = e === 'erro';
 
     // braços e objetos por estado
     this.laptop.visible = e === 'trabalhando';
@@ -520,7 +569,9 @@ export class Character {
     this.denDen.visible = e === 'esperando_voce';
     this.tempestade.visible = e === 'erro';
     this.vara.visible = dormindo && !!this.opts.pescador;
-    for (const z of this.zs) z.visible = dormindo && !this.opts.pescador;
+    this.bolha.visible = dormindo;
+    const comZ = dormindo && !this.opts.pescador;
+    for (const z of this.zs) z.visible = comZ;
 
     let rE = 0.12;
     let rD = -0.12;
@@ -540,19 +591,35 @@ export class Character {
         rD = -2.75 + Math.sin(ft * 7) * 0.18;
         rE = 0.2;
         this.corpo.position.y = -Math.abs(Math.sin(ft * 3.5)) * 3;
-        const toque = (ft % 1.4) < 0.7;
+        const toque = ft % 1.4 < 0.7;
         this.denDen.rotation = toque ? Math.sin(ft * 60) * 0.12 : 0;
+        this.aneisDenDen.visible = toque;
+        if (toque) this.aneisDenDen.scale.set(1 + ((ft * 30) % 7) / 14);
         break;
       }
       case 'erro': {
         rE = 0.35;
         rD = -0.35;
         this.corpo.position.x = Math.sin(ft * 40) * 0.8;
+        this.tempestade.y = Math.sin(ft * 2) * 2;
+        this.raio.visible = ft % 2.2 < 0.15;
         break;
       }
       case 'ocioso': {
         this.cabeca.rotation = 0.12 + Math.sin(ft * 0.8) * 0.04;
-        if (this.opts.pescador) rD = -1.0;
+        if (this.opts.pescador) {
+          rD = -1.0;
+          this.boia.y = 46 + Math.sin(ft * 2.5) * 3;
+        }
+        this.bolha.scale.set(0.6 + Math.abs(Math.sin(ft * 0.9)) * 0.7);
+        if (comZ) {
+          this.zs.forEach((z, i) => {
+            const k = (ft * 0.5 + i / 3) % 1;
+            z.position.set(20 + k * 18, -96 - k * 40);
+            z.alpha = Math.sin(k * Math.PI);
+            z.scale.set(0.7 + k * 0.6);
+          });
+        }
         break;
       }
       case 'terminou': {
@@ -562,97 +629,69 @@ export class Character {
         break;
       }
     }
+    if (e !== 'esperando_voce') this.aneisDenDen.visible = false;
     this.bracoE.rotation = rE;
     this.bracoD.rotation = rD;
     this.placa.rotation = -rD;
     this.caneca.rotation = -rD;
 
-    this.desenharEfeitos(ft, dt);
-    this.posicionarUi();
-  }
-
-  private desenharEfeitos(ft: number, dt: number) {
-    const e = this.estado;
-    const g = this.fx;
-    g.clear();
-
-    // anel de seleção
-    const a = this.anel;
-    a.clear();
+    // anel de seleção (só escala, sem redesenhar)
+    this.anel.visible = this.selecionado;
+    this.anelHover.visible = this.hover && !this.selecionado;
     if (this.selecionado || this.hover) {
       const p = 1 + Math.sin(ft * 5) * 0.08;
-      a.ellipse(0, 0, 30 * p, 9 * p).stroke({ width: 4, color: this.selecionado ? 0xffd23a : 0xffffff, alpha: this.selecionado ? 1 : 0.6 });
+      this.anel.scale.set(p);
+      this.anelHover.scale.set(p);
     }
 
-    // novas partículas
-    this.proxParticula -= dt;
+    this.atualizarParticulas(dt);
+  }
+
+  /** Vapor, confete e chuva. Só redesenha quando há partículas, e a 30 quadros por segundo. */
+  private atualizarParticulas(dt: number) {
+    const e = this.estado;
+    this.acumulado += dt;
+    if (this.acumulado < 1 / 30) return;
+    const passo = this.acumulado;
+    this.acumulado = 0;
+
+    this.proxParticula -= passo;
     if (this.proxParticula <= 0) {
       if (e === 'trabalhando') {
         this.particulas.push({ x: (Math.random() - 0.5) * 10 + 6, y: -40, vx: (Math.random() - 0.5) * 8, vy: -26, vida: 0, max: 1.4, r: 3, cor: 0xffffff });
-        this.proxParticula = 0.28;
+        this.proxParticula = 0.32;
       } else if (e === 'terminou') {
         const cores = [0xffd23a, 0xff6ab0, 0x5ad0ff, 0x7ae05a];
         this.particulas.push({ x: (Math.random() - 0.5) * 56, y: -108, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 30, vida: 0, max: 1.3, r: 3, cor: cores[Math.floor(Math.random() * cores.length)] });
-        this.proxParticula = 0.12;
+        this.proxParticula = 0.14;
       } else if (e === 'erro') {
         this.particulas.push({ x: (Math.random() - 0.5) * 44, y: -134, vx: 0, vy: 160, vida: 0, max: 0.45, r: 1, cor: 0x7fc4ff });
-        this.proxParticula = 0.05;
+        this.proxParticula = 0.07;
       } else {
         this.proxParticula = 0.3;
       }
     }
+    if (this.particulas.length === 0) {
+      if (this.fxSujo) {
+        this.fx.clear();
+        this.fxSujo = false;
+      }
+      return;
+    }
+    const g = this.fx;
+    g.clear();
     for (const p of this.particulas) {
-      p.vida += dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      p.vida += passo;
+      p.x += p.vx * passo;
+      p.y += p.vy * passo;
       const k = p.vida / p.max;
-      if (e === 'terminou' || p.cor !== 0xffffff) p.vy += 60 * dt;
+      if (e === 'terminou' || p.cor !== 0xffffff) p.vy += 60 * passo;
       if (p.r === 1) g.moveTo(p.x, p.y).lineTo(p.x - 1, p.y + 7).stroke({ width: 2, color: p.cor, alpha: 1 - k });
       else if (p.cor === 0xffffff) g.circle(p.x, p.y, p.r + k * 7).fill({ color: 0xffffff, alpha: 0.75 * (1 - k) });
       else g.star(p.x, p.y, 5, 4, 2).fill({ color: p.cor, alpha: 1 - k });
     }
     this.particulas = this.particulas.filter((p) => p.vida < p.max);
-
-    // anéis do den den mushi tocando
-    if (e === 'esperando_voce' && ft % 1.4 < 0.7) {
-      for (let i = 0; i < 2; i++) {
-        const r = 10 + i * 7 + ((ft * 30) % 7);
-        g.moveTo(46 + r * Math.cos(-0.9), -18 + r * Math.sin(-0.9)).arc(46, -18, r, -0.9, 0.3).stroke({ width: 2.5, color: 0xd93a2b, alpha: 0.8 - i * 0.3 });
-      }
-    }
-
-    // nuvem de tempestade
-    const tp = this.tempestade;
-    tp.clear();
-    if (e === 'erro') {
-      const y = -140 + Math.sin(ft * 2) * 2;
-      for (const [x, dy, r] of [[-16, 2, 13], [0, -6, 17], [16, 2, 13], [6, 6, 12], [-8, 6, 12]]) tp.circle(x, y + dy, r).fill({ color: 0x5a6478 }).stroke({ width: 3, color: OUT });
-      for (const [x, dy, r] of [[-16, 2, 11], [0, -6, 15], [16, 2, 11]]) tp.circle(x, y + dy - 2, r - 2).fill({ color: 0x737e94 });
-      if (ft % 2.2 < 0.15) tp.poly([2, y + 14, -6, y + 30, 0, y + 30, -5, y + 44, 9, y + 24, 3, y + 24, 8, y + 14]).fill({ color: 0xffe066 }).stroke({ width: 2, color: OUT });
-    }
-
-    // Zzz
-    this.zs.forEach((z, i) => {
-      const k = (ft * 0.5 + i / 3) % 1;
-      z.position.set(20 + k * 18, -96 - k * 40);
-      z.alpha = Math.sin(k * Math.PI);
-      z.scale.set(0.7 + k * 0.6);
-    });
-
-    // vara de pescar (tripulantes dos barcos)
-    const v = this.vara;
-    v.clear();
-    if (v.visible) {
-      v.moveTo(20, -24).lineTo(72, -72).stroke({ width: 3.5, color: 0x7a4a2a, cap: 'round' });
-      const by = 46 + Math.sin(ft * 2.5) * 3;
-      v.moveTo(72, -72).lineTo(76, by).stroke({ width: 1.2, color: 0xffffff, alpha: 0.8 });
-      v.circle(76, by, 4).fill({ color: 0xd93a2b }).stroke({ width: 1.5, color: OUT });
-    }
-  }
-
-  private posicionarUi() {
-    // a posição real é calculada pela cena (camada de interface); aqui só os offsets locais
-    this.etiqueta.position.set(0, 0);
+    this.fxSujo = true;
   }
 
   /** Posiciona balão e etiqueta a partir de pontos já convertidos para a camada de UI. */

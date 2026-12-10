@@ -78,18 +78,23 @@ export class Ship {
   front = new Container();
   private animado = new Graphics();
   private bandeira = new Graphics();
+  /** o que se mexe fica fora da parte fixa (que vira uma textura só) */
+  private vivo = new Container();
   private rand = rng(42);
 
   constructor() {
-    this.view.addChild(this.back, this.chars, this.front);
+    this.view.addChild(this.back, this.vivo, this.chars, this.front);
     this.desenharMastroEVelas();
     this.desenharCasco();
     this.desenharComodos();
     this.desenharConves();
     this.desenharCarneiro();
     this.desenharLanternas();
-    this.back.addChild(this.animado);
+    this.vivo.addChild(this.bandeira, this.animado);
     this.desenharFrente();
+    // a parte fixa do navio (centenas de formas) vira uma textura desenhada uma vez;
+    // resolução alta para continuar nítida com zoom
+    this.back.cacheAsTexture({ resolution: 2.5, antialias: true });
   }
 
   // ---------- estrutura ----------
@@ -432,7 +437,7 @@ export class Ship {
     // cesto da gávea (parte de trás)
     const cesto = new Graphics();
     cesto.ellipse(880, 118, 46, 10).fill({ color: 0x6a4224 }).stroke({ width: 3.5, color: OUT });
-    this.back.addChild(cesto, this.bandeira);
+    this.back.addChild(cesto);
   }
 
   private desenharCarneiro() {

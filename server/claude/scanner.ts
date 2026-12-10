@@ -53,6 +53,8 @@ async function scanLive() {
 // ---------- índice de transcripts ----------
 
 const transcriptIndex = new Map<string, string>();
+/** arquivos antigos já conferidos: não precisam de stat a cada volta */
+const conferidoEm = new Map<string, number>();
 
 async function indexTranscripts() {
   const agora = Date.now();
@@ -69,6 +71,9 @@ async function indexTranscripts() {
         const path = join(dir, f);
         transcriptIndex.set(id, path);
         if (!store.sessoes.has(id)) {
+          // arquivo velho conferido há menos de 2 min: pula
+          if (agora - (conferidoEm.get(path) ?? 0) < 120_000) continue;
+          conferidoEm.set(path, agora);
           // sessões mexidas nos últimos 30 min entram no mar mesmo sem hook
           const st = await stat(path).catch(() => null);
           if (st && agora - st.mtimeMs < RECENTE_MS) {
@@ -112,91 +117,129 @@ function textoDe(content: any): string {
   return '';
 }
 
+interface LeituraTranscript {
+  pos: number;
+  resto: string;
+  linhas: TerminalLine[];
+  ultimo: Ultimo | null;
+  cwd: string;
+  titulo: string;
+}
+
+/** Estado da leitura de cada transcript: depois da primeira vez, só lê o que foi acrescentado. */
+const leituras = new Map<string, LeituraTranscript>();
+
+async function lerDesde(path: string, pos: number, size: number): Promise<string> {
+  const fh = await open(path, 'r');
+  try {
+    const buf = Buffer.alloc(size - pos);
+    await fh.read(buf, 0, buf.length, pos);
+    return buf.toString('utf8');
+  } finally {
+    await fh.close();
+  }
+}
+
+function processarLinha(l: LeituraTranscript, row: string, mtimeIso: string) {
+  if (!row) return;
+  let e: any;
+  try {
+    e = JSON.parse(row);
+  } catch {
+    return;
+  }
+  if (e.type === 'custom-title' && e.customTitle) l.titulo = e.customTitle;
+  if (e.type === 'agent-name' && e.agentName && !l.titulo) l.titulo = e.agentName;
+  if (e.cwd) l.cwd = e.cwd;
+  if (e.type !== 'user' && e.type !== 'assistant') return;
+  if (e.isSidechain || e.isMeta) return;
+  const ts: string = e.timestamp || mtimeIso;
+  const content = e.message?.content;
+  const linhas = l.linhas;
+
+  if (e.type === 'user') {
+    const blocos = typeof content === 'string' ? [{ type: 'text', text: content }] : Array.isArray(content) ? content : [];
+    for (const b of blocos) {
+      if (b?.type === 'text' && typeof b.text === 'string') {
+        if (b.text.startsWith('[Request interrupted')) {
+          linhas.push({ ts, tipo: 'sistema', texto: 'você interrompeu' });
+          l.ultimo = { kind: 'interrompido' };
+        } else if (!b.text.startsWith('<')) {
+          if (env.terminalTexto) linhas.push({ ts, tipo: 'prompt', texto: trunc(b.text, 160) });
+          l.ultimo = { kind: 'prompt' };
+        }
+      } else if (b?.type === 'tool_result') {
+        const erro = b.is_error === true;
+        if (erro) linhas.push({ ts, tipo: 'erro', texto: trunc(textoDe(b.content) || 'erro na ferramenta', 160) });
+        l.ultimo = { kind: 'result', erro };
+      }
+    }
+    return;
+  }
+
+  if (!Array.isArray(content)) return;
+  for (const b of content) {
+    if (b?.type === 'text' && typeof b.text === 'string' && b.text.trim()) {
+      if (env.terminalTexto) linhas.push({ ts, tipo: 'texto', texto: trunc(b.text, 200) });
+      l.ultimo = { kind: 'text' };
+    } else if (b?.type === 'tool_use') {
+      const d = describeTool(String(b.name), b.input);
+      linhas.push({ ts, tipo: 'tool', texto: d.linha });
+      l.ultimo = { kind: 'tool', name: String(b.name), input: b.input };
+    }
+  }
+}
+
+/**
+ * Primeira leitura (ou arquivo reescrito): só o fim do arquivo, crescendo até achar
+ * histórico suficiente (transcripts com imagens têm linhas enormes).
+ */
+async function lerInicio(path: string, size: number, mtimeIso: string): Promise<LeituraTranscript> {
+  let l: LeituraTranscript = { pos: size, resto: '', linhas: [], ultimo: null, cwd: '', titulo: '' };
+  for (const bytes of [256 * 1024, 1024 * 1024, 4 * 1024 * 1024]) {
+    const { text, cortado } = await readTail(path, bytes);
+    const rows = text.split('\n');
+    if (cortado) rows.shift();
+    const resto = text.endsWith('\n') ? '' : (rows.pop() ?? '');
+    l = { pos: size, resto, linhas: [], ultimo: null, cwd: '', titulo: '' };
+    for (const row of rows) processarLinha(l, row, mtimeIso);
+    if (l.linhas.length >= 60 || !cortado) break;
+  }
+  return l;
+}
+
 async function refreshTranscript(id: string, path: string) {
   const st = await stat(path).catch(() => null);
   if (!st) return;
   if (lastMtime.get(path) === st.mtimeMs) return;
   lastMtime.set(path, st.mtimeMs);
+  const mtimeIso = new Date(st.mtimeMs).toISOString();
 
-  const { text, cortado } = await readTail(path, 256 * 1024);
-  const rows = text.split('\n');
-  if (cortado) rows.shift();
-
-  const linhas: TerminalLine[] = [];
-  let ultimo: Ultimo | null = null;
-  let cwd = '';
-  let titulo = '';
-
-  for (const row of rows) {
-    if (!row) continue;
-    let e: any;
-    try {
-      e = JSON.parse(row);
-    } catch {
-      continue;
-    }
-    if (e.type === 'custom-title' && e.customTitle) titulo = e.customTitle;
-    if (e.type === 'agent-name' && e.agentName && !titulo) titulo = e.agentName;
-    if (e.cwd) cwd = e.cwd;
-    if (e.type !== 'user' && e.type !== 'assistant') continue;
-    if (e.isSidechain || e.isMeta) continue;
-    const ts: string = e.timestamp || new Date(st.mtimeMs).toISOString();
-    const content = e.message?.content;
-
-    if (e.type === 'user') {
-      if (typeof content === 'string') {
-        if (content.startsWith('[Request interrupted')) {
-          linhas.push({ ts, tipo: 'sistema', texto: 'você interrompeu' });
-          ultimo = { kind: 'interrompido' };
-        } else if (!content.startsWith('<')) {
-          if (env.terminalTexto) linhas.push({ ts, tipo: 'prompt', texto: trunc(content, 160) });
-          ultimo = { kind: 'prompt' };
-        }
-        continue;
-      }
-      if (!Array.isArray(content)) continue;
-      for (const b of content) {
-        if (b?.type === 'text' && typeof b.text === 'string') {
-          if (b.text.startsWith('[Request interrupted')) {
-            linhas.push({ ts, tipo: 'sistema', texto: 'você interrompeu' });
-            ultimo = { kind: 'interrompido' };
-          } else if (!b.text.startsWith('<')) {
-            if (env.terminalTexto) linhas.push({ ts, tipo: 'prompt', texto: trunc(b.text, 160) });
-            ultimo = { kind: 'prompt' };
-          }
-        } else if (b?.type === 'tool_result') {
-          const erro = b.is_error === true;
-          if (erro) linhas.push({ ts, tipo: 'erro', texto: trunc(textoDe(b.content) || 'erro na ferramenta', 160) });
-          ultimo = { kind: 'result', erro };
-        }
-      }
-      continue;
-    }
-
-    if (!Array.isArray(content)) continue;
-    for (const b of content) {
-      if (b?.type === 'text' && typeof b.text === 'string' && b.text.trim()) {
-        if (env.terminalTexto) linhas.push({ ts, tipo: 'texto', texto: trunc(b.text, 200) });
-        ultimo = { kind: 'text' };
-      } else if (b?.type === 'tool_use') {
-        const d = describeTool(String(b.name), b.input);
-        linhas.push({ ts, tipo: 'tool', texto: d.linha });
-        ultimo = { kind: 'tool', name: String(b.name), input: b.input };
-      }
-    }
+  let l = leituras.get(path);
+  if (!l || st.size < l.pos) {
+    l = await lerInicio(path, st.size, mtimeIso);
+    leituras.set(path, l);
+  } else if (st.size > l.pos) {
+    // depois: só o que foi acrescentado
+    const novo = l.resto + (await lerDesde(path, l.pos, st.size));
+    const rows = novo.split('\n');
+    l.resto = rows.pop() ?? '';
+    l.pos = st.size;
+    for (const row of rows) processarLinha(l, row, mtimeIso);
   }
+  if (l.linhas.length > 120) l.linhas.splice(0, l.linhas.length - 120);
 
-  const s = store.ensureSession(id, cwd || undefined, path);
-  if (titulo && s.nome !== trunc(titulo, 40)) s.nome = trunc(titulo, 40);
+  const s = store.ensureSession(id, l.cwd || undefined, path);
+  if (l.titulo && s.nome !== trunc(l.titulo, 40)) s.nome = trunc(l.titulo, 40);
 
   // terminal: linhas do transcript + avisos de sistema que vieram dos hooks
-  const sistema = s.terminal.filter((l) => l.tipo === 'sistema' && !l.texto.startsWith('você interrompeu'));
-  const juntas = [...linhas.slice(-120), ...sistema].sort((a, b) => a.ts.localeCompare(b.ts));
+  const sistema = s.terminal.filter((x) => x.tipo === 'sistema' && !x.texto.startsWith('você interrompeu'));
+  const juntas = [...l.linhas, ...sistema].sort((a, b) => a.ts.localeCompare(b.ts));
   s.terminal = juntas.slice(-150);
 
   const meta = store.metaOf(id);
   const hooksFrescos = Date.now() - meta.ultimoHook < HOOK_FRESCO_MS;
-  if (!hooksFrescos && !s.pendente) derivarEstado(id, st.mtimeMs, ultimo);
+  if (!hooksFrescos && !s.pendente) derivarEstado(id, st.mtimeMs, l.ultimo);
   store.changed();
 }
 

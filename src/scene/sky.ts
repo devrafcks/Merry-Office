@@ -35,7 +35,8 @@ interface Nuvem {
 export class Sky {
   view = new Container();
   private grad = new Graphics();
-  private estrelas = new Graphics();
+  private gruposEstrelas = [new Graphics(), new Graphics()];
+  private raios = new Graphics();
   private astro = new Graphics();
   private ilha = new Graphics();
   private nuvens: Nuvem[] = [];
@@ -43,7 +44,7 @@ export class Sky {
   private hora = 12;
 
   constructor() {
-    this.view.addChild(this.grad, this.estrelas, this.astro, this.ilha);
+    this.view.addChild(this.grad, ...this.gruposEstrelas, this.astro, this.raios, this.ilha);
     const r = rng(7);
     for (let i = 0; i < 110; i++) this.pontos.push({ x: r() * (W + 800) - 400, y: r() * (HORIZONTE + 400) - 450, r: 0.8 + r() * 1.8, f: r() * 6 });
     for (let i = 0; i < 6; i++) {
@@ -53,6 +54,7 @@ export class Sky {
       this.nuvens.push({ g, vel: 5 + r() * 12 });
     }
     this.desenharIlha();
+    this.desenharEstrelas();
   }
 
   private desenharNuvem(r: () => number, s: number): Graphics {
@@ -97,22 +99,21 @@ export class Sky {
     const esc = escuridao(hora);
     for (const n of this.nuvens) n.g.alpha = 0.95 - esc * 0.6;
     this.ilha.alpha = 1 - esc * 0.4;
+    this.desenharAstro();
   }
 
-  update(t: number, dt: number) {
-    const esc = escuridao(this.hora);
-    // estrelas
-    const s = this.estrelas;
-    s.clear();
-    if (esc > 0.05) {
-      for (const p of this.pontos) {
-        const a = esc * (0.55 + 0.45 * Math.sin(t * 2 + p.f));
-        s.circle(p.x, p.y, p.r).fill({ color: 0xfff7d6, alpha: a });
-      }
-    }
-    // sol ou lua
+  /** Estrelas em dois grupos que piscam fora de compasso, desenhadas uma vez. */
+  private desenharEstrelas() {
+    const [a, b] = this.gruposEstrelas;
+    this.pontos.forEach((p, i) => (i % 2 ? a : b).circle(p.x, p.y, p.r).fill({ color: 0xfff7d6 }));
+  }
+
+  /** Sol ou lua: redesenha só quando a hora muda; os raios só giram. */
+  private desenharAstro() {
     const a = this.astro;
+    const r = this.raios;
     a.clear();
+    r.clear();
     const h = this.hora;
     const dia = h >= 5.5 && h <= 18.5;
     const prog = dia ? (h - 5.5) / 13 : ((h < 5.5 ? h + 24 : h) - 18.5) / 11;
@@ -122,23 +123,35 @@ export class Sky {
       a.circle(x, y, 95).fill({ color: 0xfff1a8, alpha: 0.25 });
       a.circle(x, y, 62).fill({ color: 0xffe066 }).stroke({ width: 5, color: 0xf2a33a });
       for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2 + t * 0.15;
-        a.moveTo(x + Math.cos(ang) * 76, y + Math.sin(ang) * 76)
-          .lineTo(x + Math.cos(ang) * 96, y + Math.sin(ang) * 96)
-          .stroke({ width: 6, color: 0xffd23a, cap: 'round' });
+        const ang = (i / 12) * Math.PI * 2;
+        r.moveTo(Math.cos(ang) * 76, Math.sin(ang) * 76).lineTo(Math.cos(ang) * 96, Math.sin(ang) * 96);
       }
+      r.stroke({ width: 6, color: 0xffd23a, cap: 'round' });
+      r.position.set(x, y);
     } else {
       a.circle(x, y, 80).fill({ color: 0xdfe8ff, alpha: 0.12 });
       a.circle(x, y, 48).fill({ color: 0xf4f1df }).stroke({ width: 4, color: 0xbdb9a3 });
       a.circle(x + 14, y - 10, 9).fill({ color: 0xd8d3ba });
       a.circle(x - 12, y + 14, 6).fill({ color: 0xd8d3ba });
     }
+  }
+
+  update(t: number, dt: number) {
+    const esc = escuridao(this.hora);
+    const [a, b] = this.gruposEstrelas;
+    a.visible = b.visible = esc > 0.05;
+    if (a.visible) {
+      a.alpha = esc * (0.65 + 0.35 * Math.sin(t * 2));
+      b.alpha = esc * (0.65 + 0.35 * Math.sin(t * 2 + 2.1));
+    }
+    this.raios.rotation = t * 0.15;
     // nuvens andando
     for (const n of this.nuvens) {
       n.g.x += n.vel * dt;
       if (n.g.x > W + 400) n.g.x = -500;
     }
   }
+
 
   get altura() {
     return H;

@@ -26,6 +26,7 @@ export class Boat {
     this.extraTxt.anchor.set(0.5);
     this.view.addChild(this.espuma, this.vela, this.casco, this.crew, this.frente, this.nomeTxt, this.extraTxt);
     this.desenhar();
+    for (let i = 0; i < 6; i++) this.espuma.ellipse(-130 + i * 52, 14, 22, 5).fill({ color: 0xffffff, alpha: 0.55 });
   }
 
   private desenhar() {
@@ -84,12 +85,8 @@ export class Boat {
     const ft = t + this.fase;
     this.view.position.set(this.baseX + Math.sin(ft * 0.35) * 10, this.baseY + Math.sin(ft * 1.3) * 4);
     this.view.rotation = Math.sin(ft * 1.1) * 0.03;
-    const e = this.espuma;
-    e.clear();
-    for (let i = 0; i < 6; i++) {
-      const x = -130 + i * 52 + Math.sin(ft * 2 + i) * 6;
-      e.ellipse(x, 14, 22, 5).fill({ color: 0xffffff, alpha: 0.55 });
-    }
+    // espuma desenhada uma vez (no construtor); aqui só balança
+    this.espuma.x = Math.sin(ft * 2) * 6;
   }
 
   destroy() {

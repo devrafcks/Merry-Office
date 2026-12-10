@@ -53,7 +53,7 @@ class Store extends EventEmitter {
     this.debounce = setTimeout(() => {
       this.debounce = null;
       this.emit('change');
-    }, 120);
+    }, 250);
   }
 
   podeAprovar(): boolean {
