@@ -28,12 +28,11 @@ function definir(chave, valor) {
 const atual = conteudo.match(/^BANDO_STATUS_TOKEN=(.+)$/m)?.[1]?.trim();
 const token = !forcar && atual ? atual : randomBytes(32).toString('base64url');
 
-const wrangler = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-const r = spawnSync(wrangler, ['exec', 'wrangler', 'secret', 'put', 'BANDO_STATUS_TOKEN'], {
+const r = spawnSync('pnpm exec wrangler secret put BANDO_STATUS_TOKEN', {
   cwd: join(root, 'worker'),
   input: token,
   stdio: ['pipe', 'inherit', 'inherit'],
-  shell: process.platform === 'win32',
+  shell: true,
 });
 if (r.status !== 0) {
   console.error('\nNão consegui gravar o segredo no Cloudflare. Rode "pnpm --dir worker exec wrangler login" e tente de novo.');
