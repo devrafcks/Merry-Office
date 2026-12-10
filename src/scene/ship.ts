@@ -31,6 +31,7 @@ export const SLOTS: Record<Lugar, Ponto[]> = {
   porao: [{ x: 800, y: 770 }, { x: 690, y: 770 }, { x: 910, y: 770 }],
   gavea: [{ x: 880, y: 146 }],
   vigia: [{ x: 1418, y: 403 }],
+  conves: [{ x: 980, y: 436 }, { x: 1080, y: 436 }, { x: 1180, y: 436 }, { x: 1280, y: 436 }, { x: 830, y: 436 }],
 };
 
 export const LANTERNAS: Lanterna[] = [

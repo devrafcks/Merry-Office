@@ -72,7 +72,7 @@ export class Boat {
       m.ui.visible = visivel;
       if (!visivel) return;
       m.view.position.set(posX[i], -22);
-      m.view.scale.set(0.82);
+      m.view.scale.set(1.05);
       m.balaoDy = 0;
     });
     const extra = this.membros.length - MAX_VISIVEIS;

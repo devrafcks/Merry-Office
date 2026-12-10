@@ -8,3 +8,4 @@ worker/.wrangler/
 .wrangler/
 *.log
 .DS_Store
+logs/

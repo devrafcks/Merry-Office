@@ -2,13 +2,13 @@ import { EventEmitter } from 'node:events';
 import { AGENTS } from '../agents.config.ts';
 import type { AgentEvent, BotState, DayStats, Estado, SessionState, Snapshot, TerminalLine } from '../shared/types.ts';
 import { diaSP } from '../shared/time.ts';
-import { env } from './env.ts';
+import { contaDoCaminho, env } from './env.ts';
 
 const MAX_EVENTOS = 50;
 const MAX_TERMINAL = 150;
 
 export function emptyStats(data = diaSP()): DayStats {
-  return { data, input: 0, output: 0, cacheWrite: 0, cacheRead: 0, total: 0, custo: 0, porModelo: {}, tarefasConcluidas: 0, sessoesHoje: 0 };
+  return { data, tarefasConcluidas: 0, sessoesHoje: 0 };
 }
 
 /** Nome do barco: a pasta do projeto (worktrees contam como o projeto de origem). */
@@ -60,13 +60,29 @@ class Store extends EventEmitter {
     return false;
   }
 
+  /** Bot que mandou status mas não está no agents.config.ts: entra no convés. */
+  ensureBot(id: string): BotState {
+    let b = this.bots.get(id);
+    if (!b) {
+      const agora = new Date().toISOString();
+      b = { id, estado: 'ocioso', acao: 'acabou de embarcar', desde: agora, atualizado: agora, eventos: [] };
+      this.bots.set(id, b);
+      this.changed();
+    }
+    return b;
+  }
+
   snapshot(): Snapshot {
+    const hoje = diaSP();
+    if (this.stats.data !== hoje) this.stats = emptyStats(hoje);
+    this.stats.sessoesHoje = [...this.sessoes.values()].filter((s) => diaSP(new Date(s.atualizado)) === hoje).length;
     return {
       bots: [...this.bots.values()],
       sessoes: [...this.sessoes.values()].sort((a, b) => a.projeto.localeCompare(b.projeto) || a.id.localeCompare(b.id)),
       stats: this.stats,
       bando: this.bando,
       hooks: this.hooks,
+      contas: env.contas.map((c) => c.conta),
       aprovacaoPeloNavegador: env.approvalTimeoutS > 0,
       agora: new Date().toISOString(),
     };
@@ -99,13 +115,16 @@ class Store extends EventEmitter {
         atualizado: agora,
         eventos: [],
         terminal: [],
-        tokensHoje: 0,
-        custoHoje: 0,
+        conta: contaDoCaminho(transcript),
         viaHooks: false,
       };
       this.sessoes.set(id, s);
       this.changed();
-    } else if (cwd && !s.cwd) {
+    } else if (transcript && s.conta !== contaDoCaminho(transcript)) {
+      s.conta = contaDoCaminho(transcript);
+      this.changed();
+    }
+    if (cwd && !s.cwd) {
       s.cwd = cwd;
       s.projeto = projectName(cwd);
     }
@@ -128,7 +147,11 @@ class Store extends EventEmitter {
     target.acao = acao;
     if (tarefa !== undefined) target.tarefa = tarefa || undefined;
     target.atualizado = agora;
-    if (mudouEstado && estado === 'terminou') this.stats.tarefasConcluidas++;
+    if (mudouEstado && estado === 'terminou') {
+      const hoje = diaSP();
+      if (this.stats.data !== hoje) this.stats = emptyStats(hoje);
+      this.stats.tarefasConcluidas++;
+    }
     if (mudouEstado || mudouAcao) {
       const ev: AgentEvent = { ts: agora, estado, acao };
       if (target.tarefa) ev.tarefa = target.tarefa;

@@ -1,7 +1,7 @@
 import { ESTADOS, type Snapshot } from '../../shared/types.ts';
 import { haQuanto } from '../../shared/time.ts';
 import type { Crew } from '../data/crew.ts';
-import { fmtTokens, fmtUSD, Selo } from './format.tsx';
+import { Selo } from './format.tsx';
 
 interface Props {
   snap: Snapshot;
@@ -14,23 +14,33 @@ interface Props {
 
 export function Summary({ snap, crew, precisam, agora, onClose, onIr }: Props) {
   const s = snap.stats;
-  const modelos = Object.entries(s.porModelo).sort((a, b) => b[1].custo - a[1].custo);
   const data = new Date(`${s.data}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const sessoes = crew.filter((c) => c.tipo === 'sessao');
+  const bots = crew.filter((c) => c.tipo === 'bot');
+  const ativos = (lista: Crew[]) => lista.filter((c) => c.estado !== 'ocioso').length;
+  const barcos = new Map<string, Crew[]>();
+  for (const c of sessoes) {
+    const nome = c.sessao!.conta && c.sessao!.conta !== 'principal' ? `${c.sessao!.projeto} · ${c.sessao!.conta}` : c.sessao!.projeto;
+    barcos.set(nome, [...(barcos.get(nome) ?? []), c]);
+  }
 
   return (
     <div className="fundo-modal" onClick={onClose}>
       <div className="modal" role="dialog" aria-label="Resumo do dia" onClick={(e) => e.stopPropagation()}>
         <h2>
           Diário de bordo
-          <button className="fechar" onClick={onClose} aria-label="Fechar resumo">×</button>
+          <button className="fechar" onClick={onClose} aria-label="Fechar resumo (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </h2>
-        <p className="sub">Resumo de {data}, horário de São Paulo</p>
+        <p className="sub">{data}, horário de São Paulo</p>
 
         <div className="cartoes">
-          <div className="cartao"><span>Tokens</span><b>{fmtTokens(s.total)}</b></div>
-          <div className="cartao"><span>Custo estimado</span><b>{fmtUSD(s.custo)}</b></div>
           <div className="cartao"><span>Tarefas concluídas</span><b>{s.tarefasConcluidas}</b></div>
-          <div className="cartao"><span>Sessões hoje</span><b>{s.sessoesHoje}</b></div>
+          <div className="cartao"><span>Sessões do Claude hoje</span><b>{s.sessoesHoje}</b></div>
+          <div className="cartao"><span>Bots ativos</span><b>{ativos(bots)} de {bots.length}</b></div>
         </div>
 
         <div className="secao">Quem precisa de você</div>
@@ -55,41 +65,43 @@ export function Summary({ snap, crew, precisam, agora, onClose, onIr }: Props) {
           {ESTADOS.map((e) => {
             const n = crew.filter((c) => c.estado === e).length;
             return n ? (
-              <span key={e} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontWeight: 800 }}>
+              <span key={e} className="estado-n">
                 <Selo estado={e} /> {n}
               </span>
             ) : null;
           })}
         </div>
 
-        <div className="secao">Tokens do Claude Code</div>
-        <table className="tabela">
-          <tbody>
-            <tr><td>Entrada</td><td className="num">{fmtTokens(s.input)}</td></tr>
-            <tr><td>Saída</td><td className="num">{fmtTokens(s.output)}</td></tr>
-            <tr><td>Cache (escrita)</td><td className="num">{fmtTokens(s.cacheWrite)}</td></tr>
-            <tr><td>Cache (leitura)</td><td className="num">{fmtTokens(s.cacheRead)}</td></tr>
-          </tbody>
-        </table>
+        <div className="secao">Conexões</div>
+        <ul className="conexoes">
+          <li className={snap.hooks.instalados ? 'ok' : 'meio'}>
+            <i />
+            Claude Code: {snap.hooks.instalados ? 'ao vivo pelos hooks' : 'só pelos arquivos (rode pnpm hooks:install)'}
+            {snap.contas.length > 1 && <span> · contas: {snap.contas.join(', ')}</span>}
+          </li>
+          <li className={!snap.bando.configurado ? 'meio' : snap.bando.online ? 'ok' : 'ruim'}>
+            <i />
+            Bando (Grok Bot): {!snap.bando.configurado ? 'Worker não configurado' : snap.bando.online ? 'conectado' : snap.bando.erro || 'offline'}
+          </li>
+        </ul>
 
-        {modelos.length > 0 && (
-          <>
-            <div className="secao">Por modelo</div>
-            <table className="tabela">
-              <thead>
-                <tr><th>Modelo</th><th className="num">Tokens</th><th className="num">Custo</th></tr>
-              </thead>
-              <tbody>
-                {modelos.map(([m, v]) => (
-                  <tr key={m}><td>{m}</td><td className="num">{fmtTokens(v.tokens)}</td><td className="num">{fmtUSD(v.custo)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </>
+        <div className="secao">Barcos do Claude Code</div>
+        {barcos.size === 0 ? (
+          <div className="vazio">Nenhuma sessão aberta agora.</div>
+        ) : (
+          <ul className="lista-precisa">
+            {[...barcos.entries()].map(([nome, lista]) => (
+              <li key={nome}>
+                <button onClick={() => onIr(lista.find((c) => c.estado !== 'ocioso')?.key ?? lista[0].key)}>
+                  <b style={{ flex: 1 }}>{nome}</b>
+                  <span style={{ opacity: 0.7 }}>
+                    {lista.length} {lista.length === 1 ? 'sessão' : 'sessões'}, {ativos(lista)} {ativos(lista) === 1 ? 'ativa' : 'ativas'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-        <p className="nota">
-          O custo é uma estimativa pelo preço público da API. Quem usa o Claude Code com assinatura não paga por token.
-        </p>
       </div>
     </div>
   );

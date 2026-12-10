@@ -20,7 +20,11 @@
     "worker:deploy": "pnpm --dir worker run deploy",
     "worker:token": "node scripts/worker-token.mjs",
     "up": "docker compose up -d --build",
-    "down": "docker compose down"
+    "down": "docker compose down",
+    "sempre": "node scripts/supervisor.mjs",
+    "autostart:install": "node scripts/autostart.mjs install",
+    "autostart:remove": "node scripts/autostart.mjs remove",
+    "autostart:status": "node scripts/autostart.mjs status"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^5.3.1",

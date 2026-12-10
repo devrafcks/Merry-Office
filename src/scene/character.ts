@@ -9,9 +9,12 @@ export interface Visual {
   cabelo: number;
   pele: number;
   cabeloLongo?: boolean;
-  acessorio: Acessorio | 'bandana';
+  acessorio: Acessorio;
+  /** cor da bermuda */
+  calca?: number;
 }
 
+const CALCAS = [0x3a5a9a, 0x5a4636, 0x2f5a4a, 0x6a4a7a, 0x3a3a4a, 0x8a6a3a];
 const PELES = [0xffdcb8, 0xf3c193, 0xd9a06a, 0xa86d44];
 export const peleDe = (h: number) => PELES[Math.abs(h) % PELES.length];
 
@@ -41,6 +44,8 @@ export class Character {
 
   private corpo = new Container();
   private cabeca = new Container();
+  private topo = new Container();
+  private olhosFelizes = new Graphics();
   private bracoE = new Container();
   private bracoD = new Container();
   private olhosAbertos = new Graphics();
@@ -87,22 +92,22 @@ export class Character {
     }
 
     // balão de fala
-    this.balaoTxt = new Text({ text: '', style: { fontFamily: 'Nunito', fontSize: 14, fontWeight: '800', fill: OUT }, resolution: 2 });
+    this.balaoTxt = new Text({ text: '', style: { fontFamily: 'Nunito', fontSize: 18, fontWeight: '800', fill: OUT }, resolution: 2 });
     this.balaoTxt.anchor.set(0.5);
     this.balao.addChild(this.balaoBg, this.balaoTxt);
     this.ui.addChild(this.balao);
 
     // etiqueta com o nome
-    const t = new Text({ text: nome, style: { fontFamily: 'Nunito', fontSize: 12, fontWeight: '800', fill: 0xffffff }, resolution: 2 });
+    const t = new Text({ text: nome, style: { fontFamily: 'Nunito', fontSize: 15, fontWeight: '800', fill: 0xffffff }, resolution: 2 });
     t.anchor.set(0.5);
     const bg = new Graphics();
-    bg.roundRect(-t.width / 2 - 7, -9, t.width + 14, 18, 9).fill({ color: OUT, alpha: 0.78 });
+    bg.roundRect(-t.width / 2 - 9, -12, t.width + 18, 24, 12).fill({ color: OUT, alpha: 0.8 });
     this.etiqueta.addChild(bg, t);
     this.ui.addChild(this.etiqueta);
 
     this.view.eventMode = 'static';
     this.view.cursor = 'pointer';
-    this.view.hitArea = new Rectangle(-28, -84, 56, 90);
+    this.view.hitArea = new Rectangle(-32, -104, 64, 110);
     this.view.on('pointertap', () => this.opts.onTap?.(this.key));
     this.view.on('pointerover', () => (this.hover = true));
     this.view.on('pointerout', () => (this.hover = false));
@@ -113,31 +118,39 @@ export class Character {
 
   private desenharCorpo() {
     const v = this.visual;
+    const calca = v.calca ?? CALCAS[Math.abs(v.cor) % CALCAS.length];
+    const faixa = shade(v.cor, -0.38);
     const g = new Graphics();
     // sombra
-    g.ellipse(0, 0, 20, 5).fill({ color: 0x000000, alpha: 0.22 });
-    // pernas e sapatos
-    g.roundRect(-10, -14, 8, 13, 3).fill({ color: 0x2f3a55 }).stroke({ width: 3, color: OUT });
-    g.roundRect(2, -14, 8, 13, 3).fill({ color: 0x2f3a55 }).stroke({ width: 3, color: OUT });
-    g.ellipse(-7, -1, 7, 4).fill({ color: 0x3a2a1a }).stroke({ width: 2.5, color: OUT });
-    g.ellipse(7, -1, 7, 4).fill({ color: 0x3a2a1a }).stroke({ width: 2.5, color: OUT });
+    g.ellipse(0, 0, 22, 5).fill({ color: 0x000000, alpha: 0.22 });
+    // perninhas, sandálias e bermuda
+    g.roundRect(-10, -13, 7, 12, 3).fill({ color: v.pele }).stroke({ width: 3, color: OUT });
+    g.roundRect(3, -13, 7, 12, 3).fill({ color: v.pele }).stroke({ width: 3, color: OUT });
+    g.ellipse(-7, -1.5, 7.5, 3.5).fill({ color: 0x8a5a32 }).stroke({ width: 2.5, color: OUT });
+    g.ellipse(7, -1.5, 7.5, 3.5).fill({ color: 0x8a5a32 }).stroke({ width: 2.5, color: OUT });
+    g.roundRect(-14, -24, 28, 13, 5).fill({ color: calca }).stroke({ width: 3, color: OUT });
+    g.moveTo(0, -20).lineTo(0, -11).stroke({ width: 2, color: shade(calca, -0.3) });
+    for (const x of [-12, -6, 6, 12]) g.moveTo(x, -11).lineTo(x + (x < 0 ? -1 : 1), -13).stroke({ width: 2, color: shade(calca, 0.35) });
     this.corpo.addChild(g);
 
     // cabelo comprido fica atrás do corpo
     if (v.cabeloLongo) {
       const c = new Graphics();
-      c.roundRect(-22, -62, 44, 40, 14).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
+      c.roundRect(-30, -84, 60, 52, 18).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
       this.corpo.addChild(c);
     }
 
-    // tronco
+    // tronco: camiseta clara com colete aberto e faixa na cintura
     const tronco = new Graphics();
-    tronco.roundRect(-15, -38, 30, 27, 10).fill({ color: v.cor }).stroke({ width: 3.5, color: OUT });
-    tronco.moveTo(-6, -38).lineTo(0, -31).lineTo(6, -38).stroke({ width: 2.5, color: shade(v.cor, -0.3) });
+    tronco.roundRect(-14, -43, 28, 23, 9).fill({ color: shade(v.cor, 0.78) }).stroke({ width: 3.5, color: OUT });
+    tronco.poly([-14, -41, -3, -43, -6, -22, -14, -22]).fill({ color: v.cor }).stroke({ width: 2.5, color: OUT, join: 'round' });
+    tronco.poly([14, -41, 3, -43, 6, -22, 14, -22]).fill({ color: v.cor }).stroke({ width: 2.5, color: OUT, join: 'round' });
+    tronco.roundRect(-15, -25, 30, 6, 3).fill({ color: faixa }).stroke({ width: 2.5, color: OUT });
+    tronco.poly([8, -22, 14, -12, 9, -13]).fill({ color: faixa }).stroke({ width: 2, color: OUT, join: 'round' });
     if (v.acessorio === 'colar_contas') {
       for (let i = 0; i < 7; i++) {
         const a = Math.PI * (0.15 + (i / 6) * 0.7);
-        tronco.circle(Math.cos(a) * 12, -38 + Math.sin(a) * 9, 3).fill({ color: i % 2 ? 0xd93a2b : 0x8a4b2a }).stroke({ width: 1.5, color: OUT });
+        tronco.circle(Math.cos(a) * 11, -43 + Math.sin(a) * 9, 3).fill({ color: i % 2 ? 0xd93a2b : 0x8a4b2a }).stroke({ width: 1.5, color: OUT });
       }
     }
     if (v.acessorio === 'tres_espadas') {
@@ -147,50 +160,62 @@ export class Character {
         s.roundRect(-3, -4, 6, 34, 3).fill({ color: 0x3a2a1a }).stroke({ width: 2, color: OUT });
         s.roundRect(-4, -14, 8, 11, 2).fill({ color: cor }).stroke({ width: 2, color: OUT });
         s.rect(-6, -4, 12, 3).fill({ color: 0xc9a227 });
-        s.position.set(-17 + i * 3, -26);
+        s.position.set(-17 + i * 3, -28);
         s.rotation = rot;
         this.corpo.addChild(s);
       });
     }
     this.corpo.addChild(tronco);
 
-    // braços (com pivô no ombro)
-    for (const [braco, x] of [[this.bracoE, -15], [this.bracoD, 15]] as const) {
+    // bracinhos (pivô no ombro), com a manga do colete
+    for (const [braco, x] of [[this.bracoE, -14], [this.bracoD, 14]] as const) {
       const b = new Graphics();
-      b.roundRect(-4.5, -2, 9, 19, 4.5).fill({ color: v.cor }).stroke({ width: 3, color: OUT });
-      b.circle(0, 19, 5).fill({ color: v.pele }).stroke({ width: 2.5, color: OUT });
+      b.roundRect(-4.5, -2, 9, 16, 4.5).fill({ color: v.pele }).stroke({ width: 3, color: OUT });
+      b.roundRect(-5.5, -4, 11, 8, 4).fill({ color: v.cor }).stroke({ width: 2.5, color: OUT });
+      b.circle(0, 16, 6).fill({ color: v.pele }).stroke({ width: 2.5, color: OUT });
       braco.addChild(b);
-      braco.position.set(x, -33);
+      braco.position.set(x, -39);
       this.corpo.addChild(braco);
     }
     this.bracoD.addChild(this.itemD, this.placa, this.caneca);
     this.bracoE.addChild(this.itemE);
-    this.itemD.position.set(0, 20);
-    this.itemE.position.set(0, 20);
-    this.placa.position.set(0, 20);
-    this.caneca.position.set(0, 20);
+    this.itemD.position.set(0, 17);
+    this.itemE.position.set(0, 17);
+    this.placa.position.set(0, 17);
+    this.caneca.position.set(0, 17);
     this.desenharItens();
 
     // laptop na frente do corpo
-    this.laptop.roundRect(-16, -18, 32, 4, 2).fill({ color: 0x9aa4b0 }).stroke({ width: 2.5, color: OUT });
-    this.laptop.poly([-14, -18, 14, -18, 11, -36, -11, -36]).fill({ color: 0x3a4250 }).stroke({ width: 2.5, color: OUT });
-    this.laptop.poly([-11, -20, 11, -20, 9, -33, -9, -33]).fill({ color: 0x7fe0ff });
+    this.laptop.roundRect(-17, -16, 34, 4, 2).fill({ color: 0x9aa4b0 }).stroke({ width: 2.5, color: OUT });
+    this.laptop.poly([-15, -16, 15, -16, 12, -35, -12, -35]).fill({ color: 0x3a4250 }).stroke({ width: 2.5, color: OUT });
+    this.laptop.poly([-12, -18, 12, -18, 10, -32, -10, -32]).fill({ color: 0x7fe0ff });
     this.corpo.addChild(this.laptop);
 
-    // cabeça
-    this.cabeca.position.set(0, -55);
+    // cabeçona
+    this.cabeca.position.set(0, -66);
     const rosto = new Graphics();
-    rosto.circle(0, 0, 21).fill({ color: v.pele }).stroke({ width: 3.5, color: OUT });
-    rosto.ellipse(-12, 7, 4.5, 2.5).fill({ color: 0xff8a8a, alpha: 0.55 });
-    rosto.ellipse(12, 7, 4.5, 2.5).fill({ color: 0xff8a8a, alpha: 0.55 });
+    rosto.ellipse(0, 0, 29, 27).fill({ color: v.pele }).stroke({ width: 3.5, color: OUT });
+    rosto.ellipse(-17, 11, 5.5, 3).fill({ color: 0xff7a7a, alpha: 0.5 });
+    rosto.ellipse(17, 11, 5.5, 3).fill({ color: 0xff7a7a, alpha: 0.5 });
     this.cabeca.addChild(rosto);
 
-    this.olhosAbertos.ellipse(-7, 1, 3.2, 4).fill({ color: OUT }).ellipse(7, 1, 3.2, 4).fill({ color: OUT });
-    this.olhosAbertos.circle(-6, -0.5, 1.2).fill({ color: 0xffffff }).circle(8, -0.5, 1.2).fill({ color: 0xffffff });
-    this.olhosFechados.moveTo(-10, 2).quadraticCurveTo(-7, 5, -4, 2).moveTo(4, 2).quadraticCurveTo(7, 5, 10, 2).stroke({ width: 2.5, color: OUT, cap: 'round' });
-    this.olhosPreocupados.ellipse(-7, 2, 3, 3.5).fill({ color: OUT }).ellipse(7, 2, 3, 3.5).fill({ color: OUT });
-    this.olhosPreocupados.moveTo(-11, -6).lineTo(-3, -3).moveTo(3, -3).lineTo(11, -6).stroke({ width: 2.5, color: OUT, cap: 'round' });
-    this.cabeca.addChild(this.olhosAbertos, this.olhosFechados, this.olhosPreocupados, this.boca);
+    // olhos grandes e brilhantes
+    for (const x of [-11, 11]) {
+      this.olhosAbertos.ellipse(x, 3, 6.5, 8).fill({ color: 0xffffff }).stroke({ width: 2.5, color: OUT });
+      this.olhosAbertos.ellipse(x + 0.5, 4.5, 4.6, 6).fill({ color: 0x1d1612 });
+      this.olhosAbertos.circle(x + 2, 1.5, 2.1).fill({ color: 0xffffff });
+      this.olhosAbertos.circle(x - 1.5, 7.5, 1).fill({ color: 0xffffff });
+      this.olhosFechados.moveTo(x - 6, 4).quadraticCurveTo(x, 9, x + 6, 4).stroke({ width: 3, color: OUT, cap: 'round' });
+      this.olhosFelizes.moveTo(x - 6, 6).quadraticCurveTo(x, -2, x + 6, 6).stroke({ width: 3.2, color: OUT, cap: 'round' });
+      this.olhosPreocupados.ellipse(x, 4, 4.5, 5.5).fill({ color: 0xffffff }).stroke({ width: 2.5, color: OUT });
+      this.olhosPreocupados.circle(x, 5, 2.6).fill({ color: 0x1d1612 });
+    }
+    this.olhosPreocupados.moveTo(-17, -6).lineTo(-6, -2).moveTo(6, -2).lineTo(17, -6).stroke({ width: 3, color: OUT, cap: 'round' });
+    this.cabeca.addChild(this.olhosAbertos, this.olhosFechados, this.olhosFelizes, this.olhosPreocupados, this.boca);
+    // cabelo e acessórios foram desenhados para uma cabeça de raio 21: o "topo" amplia
+    this.topo.scale.set(1.36);
+    this.topo.position.set(0, -1);
+    this.cabeca.addChild(this.topo);
     this.desenharCabelo();
     this.desenharAcessorioCabeca();
     this.corpo.addChild(this.cabeca);
@@ -203,14 +228,23 @@ export class Character {
       // topete
       g.moveTo(-20, -4).bezierCurveTo(-22, -30, 10, -40, 30, -26).quadraticCurveTo(14, -22, 18, -10).lineTo(10, -8).lineTo(2, -12).lineTo(-6, -7).lineTo(-14, -10).closePath();
     } else {
-      g.moveTo(-21, 2).bezierCurveTo(-25, -30, 25, -30, 21, 2).lineTo(15, -7).lineTo(10, -1).lineTo(4, -10).lineTo(-2, -3).lineTo(-8, -10).lineTo(-13, -3).lineTo(-17, -8).closePath();
+      // contorno espetado ao redor do topo da cabeça + franja em zigue-zague
+      const pts: number[] = [];
+      const n = 11;
+      for (let i = 0; i <= n; i++) {
+        const a = Math.PI - 0.12 + (i * (Math.PI + 0.24)) / n;
+        const r = i % 2 ? 28 : 21.5;
+        pts.push(Math.cos(a) * r, Math.sin(a) * r * 0.95 - 2);
+      }
+      pts.push(15, -6, 10, 0, 4, -9, -2, -2, -8, -9, -13, -2, -17, -7);
+      g.poly(pts);
     }
     g.fill({ color: v.cabelo }).stroke({ width: 3, color: OUT, join: 'round' });
     if (v.cabeloLongo) {
       g.roundRect(-24, -6, 8, 26, 4).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
       g.roundRect(16, -6, 8, 26, 4).fill({ color: v.cabelo }).stroke({ width: 3, color: OUT });
     }
-    this.cabeca.addChild(g);
+    this.topo.addChild(g);
   }
 
   private desenharAcessorioCabeca() {
@@ -221,7 +255,6 @@ export class Character {
         g.ellipse(0, -14, 33, 8).fill({ color: 0xf2c94c }).stroke({ width: 3, color: OUT });
         g.moveTo(-18, -15).bezierCurveTo(-18, -40, 18, -40, 18, -15).closePath().fill({ color: 0xf2c94c }).stroke({ width: 3, color: OUT });
         g.rect(-18, -22, 36, 6).fill({ color: 0xd93a2b }).stroke({ width: 2, color: OUT });
-        g.moveTo(5, 9).lineTo(10, 11).stroke({ width: 2, color: OUT }); // cicatriz
         break;
       case 'tres_espadas':
         g.roundRect(-22, -12, 44, 8, 3).fill({ color: 0x2f5a2f }).stroke({ width: 2.5, color: OUT });
@@ -276,7 +309,7 @@ export class Character {
         g.poly([19, -8, 30, -2, 26, -12]).fill({ color: v.cor }).stroke({ width: 2, color: OUT });
         break;
     }
-    this.cabeca.addChild(g);
+    this.topo.addChild(g);
   }
 
   private desenharItens() {
@@ -354,9 +387,9 @@ export class Character {
     if (txt.length > 26) txt = txt.slice(0, 25) + '…';
     if (e === 'esperando_voce') txt = `! ${txt}`;
     this.balaoTxt.text = txt;
-    const w = Math.max(40, this.balaoTxt.width + 22);
+    const w = Math.max(46, this.balaoTxt.width + 26);
     this.larguraBalao = w;
-    const h = 28;
+    const h = 34;
     const cores: Record<string, [number, number]> = {
       trabalhando: [0xffffff, OUT],
       pensando: [0xffffff, OUT],
@@ -381,7 +414,7 @@ export class Character {
 
   /** Ponto (no próprio personagem) onde o balão se apoia. */
   get pontoBalao() {
-    return { x: 0, y: -96 - (this.estado === 'erro' ? 34 : 0) + this.balaoDy };
+    return { x: 0, y: -108 - (this.estado === 'erro' ? 36 : 0) + this.balaoDy };
   }
 
   // ---------- animação ----------
@@ -400,19 +433,29 @@ export class Character {
     if (this.piscar < 0) this.piscar = 2.5 + Math.random() * 3;
 
     const dormindo = e === 'ocioso';
-    this.olhosAbertos.visible = !dormindo && e !== 'erro' && !piscando;
-    this.olhosFechados.visible = dormindo || (piscando && e !== 'erro');
+    const feliz = e === 'terminou';
+    this.olhosAbertos.visible = !dormindo && !feliz && e !== 'erro' && !piscando;
+    this.olhosFechados.visible = dormindo || (piscando && e !== 'erro' && !feliz);
+    this.olhosFelizes.visible = feliz;
     this.olhosPreocupados.visible = e === 'erro';
 
     // boca
     const b = this.boca;
     b.clear();
-    if (e === 'terminou') b.moveTo(-6, 8).quadraticCurveTo(0, 18, 6, 8).closePath().fill({ color: 0x9a2a2a }).stroke({ width: 2.5, color: OUT });
-    else if (e === 'erro') b.moveTo(-6, 12).quadraticCurveTo(-3, 9, 0, 12).quadraticCurveTo(3, 15, 6, 12).stroke({ width: 2.5, color: OUT });
-    else if (e === 'pensando') b.circle(3, 11, 2.5).stroke({ width: 2.2, color: OUT });
-    else if (e === 'esperando_voce') b.ellipse(0, 11, 3.5, 4).fill({ color: 0x9a2a2a }).stroke({ width: 2, color: OUT });
-    else if (dormindo) b.moveTo(-3, 11).quadraticCurveTo(0, 13, 3, 11).stroke({ width: 2, color: OUT });
-    else b.moveTo(-5, 9).quadraticCurveTo(0, 14, 5, 9).stroke({ width: 2.5, color: OUT, cap: 'round' });
+    if (e === 'terminou' || e === 'trabalhando') {
+      // sorrisão aberto
+      const l = e === 'terminou' ? 12 : 8;
+      const fundo = e === 'terminou' ? 30 : 23;
+      b.moveTo(-l, 13).lineTo(l, 13).quadraticCurveTo(0, fundo, -l, 13).closePath().fill({ color: 0x8a1f1f }).stroke({ width: 2.5, color: OUT, join: 'round' });
+      b.rect(-l + 2, 13.5, l * 2 - 4, 3).fill({ color: 0xffffff });
+      b.ellipse(0, 13 + (fundo - 13) * 0.42, l * 0.42, 2.6).fill({ color: 0xff8a8a });
+    } else if (e === 'erro') b.moveTo(-8, 17).quadraticCurveTo(-4, 13, 0, 17).quadraticCurveTo(4, 21, 8, 17).stroke({ width: 2.8, color: OUT, cap: 'round' });
+    else if (e === 'pensando') b.ellipse(5, 16, 3, 2.5).fill({ color: 0x8a1f1f }).stroke({ width: 2.2, color: OUT });
+    else if (e === 'esperando_voce') b.ellipse(0, 16, 5.5, 6).fill({ color: 0x8a1f1f }).stroke({ width: 2.5, color: OUT });
+    else if (dormindo) {
+      b.moveTo(-4, 16).quadraticCurveTo(0, 18, 4, 16).stroke({ width: 2.4, color: OUT, cap: 'round' });
+      b.circle(7 + Math.sin(ft * 1.2) * 0.5, 16, 2.5 + Math.abs(Math.sin(ft * 0.9)) * 2.5).fill({ color: 0xcfefff, alpha: 0.8 }).stroke({ width: 1.5, color: OUT });
+    } else b.moveTo(-7, 13).quadraticCurveTo(0, 20, 7, 13).stroke({ width: 3, color: OUT, cap: 'round' });
 
     // braços e objetos por estado
     this.laptop.visible = e === 'trabalhando';
@@ -494,10 +537,10 @@ export class Character {
         this.proxParticula = 0.28;
       } else if (e === 'terminou') {
         const cores = [0xffd23a, 0xff6ab0, 0x5ad0ff, 0x7ae05a];
-        this.particulas.push({ x: (Math.random() - 0.5) * 50, y: -90, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 30, vida: 0, max: 1.3, r: 3, cor: cores[Math.floor(Math.random() * cores.length)] });
+        this.particulas.push({ x: (Math.random() - 0.5) * 56, y: -108, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 30, vida: 0, max: 1.3, r: 3, cor: cores[Math.floor(Math.random() * cores.length)] });
         this.proxParticula = 0.12;
       } else if (e === 'erro') {
-        this.particulas.push({ x: (Math.random() - 0.5) * 44, y: -116, vx: 0, vy: 160, vida: 0, max: 0.45, r: 1, cor: 0x7fc4ff });
+        this.particulas.push({ x: (Math.random() - 0.5) * 44, y: -134, vx: 0, vy: 160, vida: 0, max: 0.45, r: 1, cor: 0x7fc4ff });
         this.proxParticula = 0.05;
       } else {
         this.proxParticula = 0.3;
@@ -527,7 +570,7 @@ export class Character {
     const tp = this.tempestade;
     tp.clear();
     if (e === 'erro') {
-      const y = -122 + Math.sin(ft * 2) * 2;
+      const y = -140 + Math.sin(ft * 2) * 2;
       for (const [x, dy, r] of [[-16, 2, 13], [0, -6, 17], [16, 2, 13], [6, 6, 12], [-8, 6, 12]]) tp.circle(x, y + dy, r).fill({ color: 0x5a6478 }).stroke({ width: 3, color: OUT });
       for (const [x, dy, r] of [[-16, 2, 11], [0, -6, 15], [16, 2, 11]]) tp.circle(x, y + dy - 2, r - 2).fill({ color: 0x737e94 });
       if (ft % 2.2 < 0.15) tp.poly([2, y + 14, -6, y + 30, 0, y + 30, -5, y + 44, 9, y + 24, 3, y + 24, 8, y + 14]).fill({ color: 0xffe066 }).stroke({ width: 2, color: OUT });
@@ -536,7 +579,7 @@ export class Character {
     // Zzz
     this.zs.forEach((z, i) => {
       const k = (ft * 0.5 + i / 3) % 1;
-      z.position.set(14 + k * 18, -78 - k * 40);
+      z.position.set(20 + k * 18, -96 - k * 40);
       z.alpha = Math.sin(k * Math.PI);
       z.scale.set(0.7 + k * 0.6);
     });
@@ -560,7 +603,7 @@ export class Character {
   /** Posiciona balão e etiqueta a partir de pontos já convertidos para a camada de UI. */
   placeUi(balao: { x: number; y: number }, pes: { x: number; y: number }, mostrarNome: boolean) {
     this.balao.position.set(balao.x, balao.y);
-    this.etiqueta.position.set(pes.x, pes.y + 16);
+    this.etiqueta.position.set(pes.x, pes.y + 20);
     // no barco a placa já mostra o projeto; o nome aparece no painel ao clicar
     this.etiqueta.visible = mostrarNome;
   }

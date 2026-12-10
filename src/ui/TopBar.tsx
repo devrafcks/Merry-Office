@@ -1,7 +1,6 @@
 import type { Snapshot } from '../../shared/types.ts';
-import type { Conexao } from '../data/useLive.ts';
 import type { Crew } from '../data/crew.ts';
-import { fmtTokens, fmtUSD } from './format.tsx';
+import type { Conexao } from '../data/useLive.ts';
 import { LogPose } from './LogPose.tsx';
 
 interface Props {
@@ -15,78 +14,74 @@ interface Props {
   onTerminal: () => void;
 }
 
+const Icone = {
+  proximo: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5 13 13l-4.5 2.5L11 11z" />
+    </svg>
+  ),
+  resumo: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V4z" />
+      <path d="M9 9h6M9 13h4" />
+    </svg>
+  ),
+  terminal: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="m7 10 3 2-3 2M12 15h5" />
+    </svg>
+  ),
+};
+
+/** Só aparece quando alguma conexão está com problema. */
+function problema(snap: Snapshot, conexao: Conexao): string | null {
+  if (conexao === 'offline') return 'Servidor local desconectado';
+  if (conexao === 'demo') return null;
+  if (snap.bando.configurado && !snap.bando.online) return `Bando: ${snap.bando.erro || 'offline'}`;
+  return null;
+}
+
 export function TopBar({ snap, crew, precisam, conexao, posicao, onProximo, onResumo, onTerminal }: Props) {
   const trabalhando = crew.filter((c) => c.estado === 'trabalhando' || c.estado === 'pensando').length;
   const esperando = crew.filter((c) => c.estado === 'esperando_voce').length;
-  const s = snap.stats;
-
-  const bando = !snap.bando.configurado
-    ? { cls: 'meio', txt: 'Bando: Worker não configurado' }
-    : snap.bando.online
-      ? { cls: 'ok', txt: 'Bando: online' }
-      : { cls: 'ruim', txt: `Bando: ${snap.bando.erro || 'offline'}` };
-  const hooks = snap.hooks.instalados ? { cls: 'ok', txt: 'Hooks do Claude Code: ok' } : { cls: 'meio', txt: 'Hooks: lendo só os arquivos' };
-  const servidor =
-    conexao === 'demo'
-      ? { cls: 'meio', txt: 'Modo demo' }
-      : conexao === 'online'
-        ? { cls: 'ok', txt: 'Servidor local: ok' }
-        : { cls: 'ruim', txt: 'Servidor local: reconectando' };
+  const aviso = problema(snap, conexao);
 
   return (
     <header className="topbar">
-      <div className="logo">
-        <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="30" fill="#2f8fd0" stroke="#2a1a12" strokeWidth="4" />
-          <path d="M10 38 L54 38 Q50 52 32 52 Q14 52 10 38 Z" fill="#e9c48c" stroke="#2a1a12" strokeWidth="3" strokeLinejoin="round" />
-          <rect x="30" y="10" width="4" height="28" fill="#b07a45" stroke="#2a1a12" strokeWidth="2" />
-          <path d="M35 13 Q50 22 35 34 Z" fill="#fbf6e8" stroke="#2a1a12" strokeWidth="2.5" strokeLinejoin="round" />
-          <circle cx="51" cy="35" r="6" fill="#fbf7ea" stroke="#2a1a12" strokeWidth="2.5" />
-        </svg>
-        <div>
-          Merry Office
-          <small>escritório do bando</small>
-        </div>
-      </div>
-
-      <div className="chips">
-        <div className="chip" title={`Entrada ${fmtTokens(s.input)}, saída ${fmtTokens(s.output)}, cache ${fmtTokens(s.cacheWrite + s.cacheRead)}`}>
-          <span>Tokens hoje</span>
-          <b>{fmtTokens(s.total)}</b>
-        </div>
-        <div className="chip" title="Estimativa pelo preço da API, a partir dos transcripts do Claude Code">
-          <span>Custo hoje</span>
-          <b>{fmtUSD(s.custo)}</b>
-        </div>
-        <div className="chip">
-          <span>Trabalhando</span>
+      <div className="contadores">
+        <div className="contador trabalhando" title="Agentes trabalhando ou pensando agora">
           <b>{trabalhando}</b>
+          <span>trabalhando</span>
         </div>
-        <div className={`chip ${esperando > 0 ? 'alerta' : ''}`}>
-          <span>Esperando você</span>
+        <button className={`contador esperando ${esperando > 0 ? 'ativo' : ''}`} onClick={onProximo} title="Ir para quem está esperando você (P)">
           <b>{esperando}</b>
-        </div>
-        <div className="chip opcional">
-          <span>Concluídas</span>
-          <b>{s.tarefasConcluidas}</b>
-        </div>
-      </div>
-
-      <div className="espaco" />
-
-      <div className="status">
-        <div className="linha"><i className={`ponto ${servidor.cls}`} />{servidor.txt}</div>
-        <div className="linha"><i className={`ponto ${hooks.cls}`} />{hooks.txt}</div>
-        <div className="linha"><i className={`ponto ${bando.cls}`} />{bando.txt}</div>
+          <span>esperando você</span>
+        </button>
+        {aviso && (
+          <button className="aviso-conexao" onClick={onResumo} title="Ver detalhes no resumo (M)">
+            {aviso}
+          </button>
+        )}
       </div>
 
       <LogPose alvo={precisam[0] ?? null} total={precisam.length} posicao={posicao} onClick={onProximo} />
 
-      <div className="teclas">
-        <button className="tecla" onClick={onProximo} title="Próximo que precisa de você (P)">P</button>
-        <button className="tecla" onClick={onResumo} title="Resumo do dia (M)">M</button>
-        <button className="tecla" onClick={onTerminal} title="Terminal (T)">T</button>
-      </div>
+      <nav className="acoes" aria-label="Atalhos">
+        <button onClick={onProximo} title="Próximo que precisa de você (tecla P)">
+          {Icone.proximo}
+          Próximo
+        </button>
+        <button onClick={onResumo} title="Resumo do dia (tecla M)">
+          {Icone.resumo}
+          Resumo
+        </button>
+        <button onClick={onTerminal} title="Terminal de uma sessão do Claude Code (tecla T)">
+          {Icone.terminal}
+          Terminal
+        </button>
+      </nav>
     </header>
   );
 }

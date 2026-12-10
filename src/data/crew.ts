@@ -1,4 +1,4 @@
-import { AGENT_BY_ID, type AgentConfig } from '../../agents.config.ts';
+import { configDoBot, type AgentConfig } from '../../agents.config.ts';
 import type { AgentEvent, Estado, SessionState, Snapshot } from '../../shared/types.ts';
 
 /** Um personagem na cena: bot do bando ou sessão do Claude Code. */
@@ -20,8 +20,7 @@ export interface Crew {
 export function buildCrew(s: Snapshot): Crew[] {
   const out: Crew[] = [];
   for (const b of s.bots) {
-    const cfg = AGENT_BY_ID[b.id];
-    if (!cfg) continue;
+    const cfg = configDoBot(b.id);
     out.push({ key: `bot:${b.id}`, tipo: 'bot', nome: cfg.nome, funcao: cfg.funcao, estado: b.estado, acao: b.acao, tarefa: b.tarefa, desde: b.desde, atualizado: b.atualizado, eventos: b.eventos, cfg });
   }
   for (const se of s.sessoes) {
@@ -29,7 +28,7 @@ export function buildCrew(s: Snapshot): Crew[] {
       key: `s:${se.id}`,
       tipo: 'sessao',
       nome: se.nome,
-      funcao: `Claude Code no barco ${se.projeto}`,
+      funcao: se.conta && se.conta !== 'principal' ? `Claude Code (conta ${se.conta}) no barco ${se.projeto}` : `Claude Code no barco ${se.projeto}`,
       estado: se.estado,
       acao: se.acao,
       tarefa: se.tarefa,

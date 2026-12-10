@@ -1,6 +1,5 @@
 // Busca o estado dos bots do bando no Worker "bando-status" (Cloudflare).
 // O token fica só aqui no servidor local: o navegador nunca o vê.
-import { AGENT_BY_ID } from '../agents.config.ts';
 import { ESTADOS, type BotState, type Estado } from '../shared/types.ts';
 import { env } from './env.ts';
 import { store } from './store.ts';
@@ -17,9 +16,8 @@ interface RemoteAgent {
 
 function aplicar(remotos: RemoteAgent[]) {
   for (const r of remotos) {
-    if (!AGENT_BY_ID[r.id] || !ESTADOS.includes(r.estado)) continue;
-    const b = store.bots.get(r.id);
-    if (!b) continue;
+    if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(r.id) || !ESTADOS.includes(r.estado)) continue;
+    const b = store.ensureBot(r.id);
     if (b.atualizado === r.atualizado && b.estado === r.estado && b.acao === r.acao) continue;
     b.estado = r.estado;
     b.acao = r.acao;

@@ -155,6 +155,14 @@ if (!env.prod) {
   console.warn('[merry] pasta dist não encontrada: rode "pnpm build"');
 }
 
+server.on('error', (e: NodeJS.ErrnoException) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`[merry] a porta ${env.port} já está em uso (outro Merry Office aberto?)`);
+    process.exit(3);
+  }
+  throw e;
+});
+
 server.listen(env.port, env.host, () => {
   console.log(`\n  ⛵ Merry Office no ar: http://localhost:${env.port}  (demo: http://localhost:${env.port}/?mock=1)\n`);
   if (!env.bandoUrl) console.log('  [merry] BANDO_STATUS_URL vazio: os bots aparecem sem sinal até o Worker ser configurado');

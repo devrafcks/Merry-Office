@@ -69,6 +69,9 @@ export function createMock() {
     return { id: a.id, estado: e, acao, tarefa: undefined, desde, atualizado: desde, eventos: [{ ts: desde, estado: e, acao }] };
   });
 
+  const novo = iso(60_000);
+  bots.push({ id: 'grok-pesquisa', estado: 'trabalhando', acao: 'lendo relatórios', desde: novo, atualizado: novo, eventos: [{ ts: novo, estado: 'trabalhando', acao: 'lendo relatórios' }] });
+
   let n = 0;
   const sessoes: SessionState[] = [];
   for (const p of PROJETOS) {
@@ -98,8 +101,7 @@ export function createMock() {
         atualizado: desde,
         eventos: [{ ts: desde, estado, acao }],
         terminal,
-        tokensHoje: Math.round(200_000 + Math.random() * 3_000_000),
-        custoHoje: Math.random() * 4,
+        conta: p.projeto === 'api-jinbe' ? 'trabalho' : 'principal',
         viaHooks: true,
         pendente:
           n === 2
@@ -109,18 +111,7 @@ export function createMock() {
     }
   }
 
-  const stats = {
-    data: diaSP(),
-    input: 18_400,
-    output: 912_000,
-    cacheWrite: 2_140_000,
-    cacheRead: 31_800_000,
-    total: 0,
-    custo: 0,
-    porModelo: {} as Record<string, { tokens: number; custo: number }>,
-    tarefasConcluidas: 7,
-    sessoesHoje: sessoes.length,
-  };
+  const stats = { data: diaSP(), tarefasConcluidas: 7, sessoesHoje: sessoes.length };
 
   function mudar(alvo: BotState | SessionState, estado: Estado, acao: string) {
     const ts = iso();
@@ -153,15 +144,6 @@ export function createMock() {
         if (s.terminal.length > 150) s.terminal.shift();
       }
     }
-    stats.output += Math.round(Math.random() * 900);
-    stats.cacheRead += Math.round(Math.random() * 30_000);
-    stats.cacheWrite += Math.round(Math.random() * 2000);
-    stats.total = stats.input + stats.output + stats.cacheWrite + stats.cacheRead;
-    stats.custo = (stats.input * 4 + stats.output * 20 + stats.cacheWrite * 8 + stats.cacheRead * 0.2) / 1_000_000;
-    stats.porModelo = {
-      'claude-opus-5-5': { tokens: Math.round(stats.total * 0.82), custo: stats.custo * 0.9 },
-      'claude-sonnet-5-5': { tokens: Math.round(stats.total * 0.18), custo: stats.custo * 0.1 },
-    };
   }
   passo();
 
@@ -174,6 +156,7 @@ export function createMock() {
         stats: { ...stats },
         bando: { configurado: true, online: true },
         hooks: { instalados: true, ultimoEvento: iso() },
+        contas: ['principal', 'trabalho'],
         aprovacaoPeloNavegador: true,
         agora: iso(),
       };

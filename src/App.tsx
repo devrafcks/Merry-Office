@@ -9,6 +9,8 @@ import { TopBar } from './ui/TopBar.tsx';
 const params = new URLSearchParams(location.search);
 const MOCK = params.get('mock') === '1';
 const HORA = params.has('hora') ? Number(params.get('hora')) : null;
+// links diretos: ?sel=bot:luffy&aba=terminal&resumo=1&foco=1
+const INICIO = { sel: params.get('sel'), aba: params.get('aba') === 'terminal' ? ('terminal' as const) : ('eventos' as const), resumo: params.get('resumo') === '1', foco: params.get('foco') === '1' };
 
 export function App() {
   const { snap, conexao, decidir } = useLive(MOCK);
@@ -21,6 +23,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [agora, setAgora] = useState(Date.now());
+  const [zoom, setZoom] = useState(1);
 
   const crew = useMemo(() => (snap ? buildCrew(snap) : []), [snap]);
   const precisam = useMemo(() => precisamDeMim(crew), [crew]);
@@ -43,6 +46,7 @@ export function App() {
       }
       instancia = s;
       cena.current = s;
+      s.onZoom = (z) => setZoom(Math.round(z * 100) / 100);
       setCenaPronta(true);
     });
     return () => {
@@ -59,6 +63,19 @@ export function App() {
   useEffect(() => {
     cena.current?.setSelected(sel);
   }, [sel, cenaPronta]);
+
+  // aplica os parâmetros da URL uma vez, quando a cena e os dados chegam
+  const inicioAplicado = useRef(false);
+  useEffect(() => {
+    if (inicioAplicado.current || !cenaPronta || !snap) return;
+    inicioAplicado.current = true;
+    if (INICIO.sel) {
+      setSel(INICIO.sel);
+      setAba(INICIO.aba);
+      if (INICIO.foco) setTimeout(() => cena.current?.focar(INICIO.sel!, 200), 1200);
+    }
+    if (INICIO.resumo) setResumo(true);
+  }, [cenaPronta, snap]);
 
   // se a pessoa selecionada sumiu, fecha o painel
   useEffect(() => {
@@ -80,6 +97,7 @@ export function App() {
     const i = precisam.findIndex((c) => c.key === sel);
     const alvo = precisam[(i + 1) % precisam.length];
     setSel(alvo.key);
+    cena.current?.focar(alvo.key, 200);
     setAba('eventos');
     setResumo(false);
   }, [precisam, sel, avisar]);
@@ -96,6 +114,7 @@ export function App() {
     }
     const alvo = sessoes.find((c) => c.estado === 'esperando_voce') ?? sessoes.find((c) => c.estado === 'trabalhando') ?? sessoes[0];
     setSel(alvo.key);
+    cena.current?.focar(alvo.key, 200);
     setAba('terminal');
     setResumo(false);
   }, [selecionado, crew, avisar]);
@@ -109,15 +128,19 @@ export function App() {
       if (k === 'p') proximo();
       else if (k === 'm') setResumo((r) => !r);
       else if (k === 't') terminal();
+      else if (k === '+' || k === '=') cena.current?.zoomPor(1.25);
+      else if (k === '-' || k === '_') cena.current?.zoomPor(0.8);
+      else if (k === '0') cena.current?.verTudo();
       else if (k === 'escape') {
         if (resumo) setResumo(false);
-        else setSel(null);
+        else if (sel) setSel(null);
+        else cena.current?.verTudo();
       } else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [proximo, terminal, resumo]);
+  }, [proximo, terminal, resumo, sel]);
 
   return (
     <div className="app">
@@ -178,6 +201,7 @@ export function App() {
             onClose={() => setResumo(false)}
             onIr={(k) => {
               setSel(k);
+              cena.current?.focar(k, 200);
               setAba('eventos');
               setResumo(false);
             }}
@@ -186,12 +210,14 @@ export function App() {
 
         {toast && <div className="toast" role="status">{toast}</div>}
 
-        <div className="legenda" aria-hidden="true">
-          <span><kbd>P</kbd>próximo que precisa de você</span>
-          <span><kbd>M</kbd>resumo do dia</span>
-          <span><kbd>T</kbd>terminal</span>
-          {MOCK && <span>modo demo</span>}
+        <div className="zoom" role="group" aria-label="Zoom">
+          <button onClick={() => cena.current?.zoomPor(0.8)} aria-label="Afastar" title="Afastar (tecla -)">−</button>
+          <button className="tudo" onClick={() => cena.current?.verTudo()} title="Ver o navio inteiro (tecla 0 ou duplo clique)">
+            {zoom > 1.02 ? 'ver tudo' : 'role para dar zoom'}
+          </button>
+          <button onClick={() => cena.current?.zoomPor(1.25)} aria-label="Aproximar" title="Aproximar (tecla +)">+</button>
         </div>
+        {MOCK && <div className="selo-demo">modo demo</div>}
       </main>
     </div>
   );

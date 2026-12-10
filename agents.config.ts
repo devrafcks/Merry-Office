@@ -13,7 +13,8 @@ export type Lugar =
   | 'enfermaria' // enfermaria improvisada
   | 'gavea' // cesto da gávea no mastro
   | 'vigia' // proa, de vigia com luneta
-  | 'reuniao'; // mesa de reunião com cadeiras
+  | 'reuniao' // mesa de reunião com cadeiras
+  | 'conves'; // convés aberto, entre o mastro e a proa (bots novos ficam aqui)
 
 export type Acessorio =
   | 'chapeu_palha'
@@ -29,7 +30,8 @@ export type Acessorio =
   | 'colar_contas'
   | 'gorro_pelucia'
   | 'luneta'
-  | 'prancheta';
+  | 'prancheta'
+  | 'bandana';
 
 export interface AgentConfig {
   id: string;
@@ -63,3 +65,17 @@ export const AGENTS: AgentConfig[] = [
 ];
 
 export const AGENT_BY_ID: Record<string, AgentConfig> = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
+
+const CORES_EXTRAS = ['#e8573a', '#3f8fd9', '#2fa86b', '#c94fb0', '#e8a92a', '#2ab0c9', '#7a5ad9'];
+
+/**
+ * Bot que mandou status para o Worker mas ainda não está na lista acima:
+ * ele aparece no convés com bandana, até você cadastrar aqui.
+ */
+export function configDoBot(id: string): AgentConfig {
+  if (AGENT_BY_ID[id]) return AGENT_BY_ID[id];
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const nome = id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return { id, nome, funcao: 'Bot do bando (ainda sem cadastro)', lugar: 'conves', acessorio: 'bandana', cor: CORES_EXTRAS[h % CORES_EXTRAS.length], cabelo: '#3a2a1a' };
+}

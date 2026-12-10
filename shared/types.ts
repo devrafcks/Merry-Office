@@ -66,25 +66,13 @@ export interface SessionState {
   eventos: AgentEvent[];
   terminal: TerminalLine[];
   pendente?: PermissionPending;
-  tokensHoje: number;
-  custoHoje: number;
+  /** conta do Claude Code (pasta de configuração) */
+  conta: string;
   viaHooks: boolean;
-}
-
-export interface ModelStats {
-  tokens: number;
-  custo: number;
 }
 
 export interface DayStats {
   data: string;
-  input: number;
-  output: number;
-  cacheWrite: number;
-  cacheRead: number;
-  total: number;
-  custo: number;
-  porModelo: Record<string, ModelStats>;
   tarefasConcluidas: number;
   sessoesHoje: number;
 }
@@ -95,6 +83,7 @@ export interface Snapshot {
   stats: DayStats;
   bando: { configurado: boolean; online: boolean; erro?: string };
   hooks: { instalados: boolean; ultimoEvento?: string };
+  contas: string[];
   aprovacaoPeloNavegador: boolean;
   agora: string;
 }

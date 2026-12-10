@@ -1,18 +1,14 @@
-// Lê os arquivos locais do Claude Code em ~/.claude:
+// Lê os arquivos locais do Claude Code (de cada conta, ~/.claude e ~/.claude-*):
 //  - sessions/*.json: sessões abertas agora (pid, pasta, nome)
 //  - projects/<pasta>/<sessão>.jsonl: transcript de cada sessão
-// Com isso o escritório funciona mesmo sem hooks e calcula tokens e custo do dia.
+// Com isso o escritório funciona mesmo sem hooks. Vale para todas as contas em env.contas.
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { costOf } from '../../shared/pricing.ts';
-import { diaSP, trunc } from '../../shared/time.ts';
+import { trunc } from '../../shared/time.ts';
 import type { TerminalLine } from '../../shared/types.ts';
 import { env } from '../env.ts';
-import { emptyStats, store } from '../store.ts';
+import { store } from '../store.ts';
 import { describeTool } from './describe.ts';
-
-const projectsDir = join(env.claudeHome, 'projects');
-const sessionsDir = join(env.claudeHome, 'sessions');
 
 const RECENTE_MS = 30 * 60_000;
 const HOOK_FRESCO_MS = 5 * 60_000;
@@ -30,22 +26,25 @@ function vivo(pid: number): boolean {
 // ---------- sessões abertas ----------
 
 async function scanLive() {
-  const files = await readdir(sessionsDir).catch(() => [] as string[]);
   const vivos = new Set<string>();
-  for (const f of files) {
-    if (!f.endsWith('.json')) continue;
-    try {
-      const info = JSON.parse(await readFile(join(sessionsDir, f), 'utf8'));
-      if (!info.sessionId || !info.cwd) continue;
-      if (typeof info.pid === 'number' && !vivo(info.pid)) continue;
-      vivos.add(info.sessionId);
-      const s = store.ensureSession(info.sessionId, info.cwd);
-      if (info.name && s.nome !== info.name) {
-        s.nome = trunc(String(info.name), 40);
-        store.changed();
+  for (const { dir: home } of env.contas) {
+    const sessionsDir = join(home, 'sessions');
+    const files = await readdir(sessionsDir).catch(() => [] as string[]);
+    for (const f of files) {
+      if (!f.endsWith('.json')) continue;
+      try {
+        const info = JSON.parse(await readFile(join(sessionsDir, f), 'utf8'));
+        if (!info.sessionId || !info.cwd) continue;
+        if (typeof info.pid === 'number' && !vivo(info.pid)) continue;
+        vivos.add(info.sessionId);
+        const s = store.ensureSession(info.sessionId, info.cwd, transcriptIndex.get(info.sessionId));
+        if (info.name && s.nome !== info.name) {
+          s.nome = trunc(String(info.name), 40);
+          store.changed();
+        }
+      } catch {
+        /* arquivo sendo escrito, tenta de novo depois */
       }
-    } catch {
-      /* arquivo sendo escrito, tenta de novo depois */
     }
   }
   for (const [id, m] of store.meta) m.vivo = vivos.has(id);
@@ -56,23 +55,26 @@ async function scanLive() {
 const transcriptIndex = new Map<string, string>();
 
 async function indexTranscripts() {
-  const dirs = await readdir(projectsDir, { withFileTypes: true }).catch(() => []);
   const agora = Date.now();
-  for (const d of dirs) {
-    if (!d.isDirectory()) continue;
-    const dir = join(projectsDir, d.name);
-    const files = await readdir(dir).catch(() => [] as string[]);
-    for (const f of files) {
-      if (!f.endsWith('.jsonl')) continue;
-      const id = f.slice(0, -6);
-      const path = join(dir, f);
-      transcriptIndex.set(id, path);
-      if (!store.sessoes.has(id)) {
-        // sessões mexidas nos últimos 30 min entram no mar mesmo sem hook
-        const st = await stat(path).catch(() => null);
-        if (st && agora - st.mtimeMs < RECENTE_MS) {
-          store.ensureSession(id, undefined, path);
-          lastMtime.delete(path);
+  for (const { dir: home } of env.contas) {
+    const projectsDir = join(home, 'projects');
+    const dirs = await readdir(projectsDir, { withFileTypes: true }).catch(() => []);
+    for (const d of dirs) {
+      if (!d.isDirectory()) continue;
+      const dir = join(projectsDir, d.name);
+      const files = await readdir(dir).catch(() => [] as string[]);
+      for (const f of files) {
+        if (!f.endsWith('.jsonl')) continue;
+        const id = f.slice(0, -6);
+        const path = join(dir, f);
+        transcriptIndex.set(id, path);
+        if (!store.sessoes.has(id)) {
+          // sessões mexidas nos últimos 30 min entram no mar mesmo sem hook
+          const st = await stat(path).catch(() => null);
+          if (st && agora - st.mtimeMs < RECENTE_MS) {
+            store.ensureSession(id, undefined, path);
+            lastMtime.delete(path);
+          }
         }
       }
     }
@@ -248,110 +250,6 @@ function derivarEstado(id: string, mtime: number, ultimo: Ultimo | null) {
   if (s.estado !== estado || s.acao !== acao) store.setEstado(s, estado, acao, undefined, ts);
 }
 
-// ---------- tokens e custo do dia ----------
-
-const offsets = new Map<string, { pos: number; resto: string }>();
-const vistos = new Set<string>();
-const porSessao = new Map<string, { tokens: number; custo: number }>();
-
-async function listarJsonl(dir: string, prof = 0, out: string[] = []): Promise<string[]> {
-  if (prof > 4) return out;
-  const items = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  for (const it of items) {
-    const p = join(dir, it.name);
-    if (it.isDirectory()) await listarJsonl(p, prof + 1, out);
-    else if (it.name.endsWith('.jsonl')) out.push(p);
-  }
-  return out;
-}
-
-async function scanTokens() {
-  const hoje = diaSP();
-  if (store.stats.data !== hoje) {
-    store.stats = emptyStats(hoje);
-    offsets.clear();
-    vistos.clear();
-    porSessao.clear();
-  }
-  const stats = store.stats;
-  const limite = Date.now() - 26 * 3600_000;
-  let mudou = false;
-
-  for (const f of await listarJsonl(projectsDir)) {
-    const st = await stat(f).catch(() => null);
-    if (!st || st.mtimeMs < limite) continue;
-    let off = offsets.get(f) ?? { pos: 0, resto: '' };
-    if (st.size < off.pos) off = { pos: 0, resto: '' };
-    if (st.size === off.pos) continue;
-
-    const fh = await open(f, 'r');
-    let chunk = '';
-    try {
-      const len = st.size - off.pos;
-      const buf = Buffer.alloc(len);
-      await fh.read(buf, 0, len, off.pos);
-      chunk = buf.toString('utf8');
-    } finally {
-      await fh.close();
-    }
-    const texto = off.resto + chunk;
-    const rows = texto.split('\n');
-    const resto = rows.pop() ?? '';
-    offsets.set(f, { pos: st.size, resto });
-
-    for (const row of rows) {
-      if (!row.includes('"usage"') || !row.includes('"assistant"')) continue;
-      let e: any;
-      try {
-        e = JSON.parse(row);
-      } catch {
-        continue;
-      }
-      if (e.type !== 'assistant') continue;
-      const u = e.message?.usage;
-      const model: string = e.message?.model || '';
-      if (!u || !model || model.startsWith('<')) continue;
-      if (!e.timestamp || diaSP(new Date(e.timestamp)) !== hoje) continue;
-      const chave = e.message?.id || e.requestId || e.uuid;
-      if (!chave || vistos.has(chave)) continue;
-      vistos.add(chave);
-
-      const input = u.input_tokens ?? 0;
-      const output = u.output_tokens ?? 0;
-      const cw = u.cache_creation_input_tokens ?? 0;
-      const cr = u.cache_read_input_tokens ?? 0;
-      const tokens = input + output + cw + cr;
-      const custo = costOf(model, u);
-      stats.input += input;
-      stats.output += output;
-      stats.cacheWrite += cw;
-      stats.cacheRead += cr;
-      stats.total += tokens;
-      stats.custo += custo;
-      const pm = (stats.porModelo[model] ??= { tokens: 0, custo: 0 });
-      pm.tokens += tokens;
-      pm.custo += custo;
-      if (e.sessionId) {
-        const ps = porSessao.get(e.sessionId) ?? { tokens: 0, custo: 0 };
-        ps.tokens += tokens;
-        ps.custo += custo;
-        porSessao.set(e.sessionId, ps);
-      }
-      mudou = true;
-    }
-  }
-  stats.sessoesHoje = porSessao.size;
-  for (const s of store.sessoes.values()) {
-    const ps = porSessao.get(s.id);
-    if (ps && (ps.tokens !== s.tokensHoje || ps.custo !== s.custoHoje)) {
-      s.tokensHoje = ps.tokens;
-      s.custoHoje = ps.custo;
-      mudou = true;
-    }
-  }
-  if (mudou) store.changed();
-}
-
 // ---------- laços ----------
 
 let rodando = false;
@@ -378,7 +276,8 @@ async function cicloRapido() {
 
 async function checarHooks() {
   try {
-    const txt = await readFile(join(env.claudeHome, 'settings.json'), 'utf8');
+    let txt = '';
+    for (const c of env.contas) txt += await readFile(join(c.dir, 'settings.json'), 'utf8').catch(() => '');
     const eventoRecente = !!store.hooks.ultimoEvento && Date.now() - new Date(store.hooks.ultimoEvento).getTime() < 10 * 60_000;
     const instalados = txt.includes('merry-hook.mjs') || eventoRecente;
     if (instalados !== store.hooks.instalados) {
@@ -395,8 +294,6 @@ export async function startScanner() {
   setInterval(checarHooks, 20_000);
   await indexTranscripts();
   await cicloRapido();
-  await scanTokens().catch((e) => console.error('[merry] erro contando tokens:', e));
   setInterval(cicloRapido, 2500);
   setInterval(() => indexTranscripts().catch(() => {}), 15_000);
-  setInterval(() => scanTokens().catch((e) => console.error('[merry] erro contando tokens:', e)), 8000);
 }
