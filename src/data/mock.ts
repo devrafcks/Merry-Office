@@ -9,7 +9,7 @@ const ACOES: Record<string, string[]> = {
   vegapunk: ['desenhando o roadmap', 'escrevendo spec', 'priorizando backlog'],
   rodrigo: ['planejando campanha', 'lendo métricas', 'revisando post'],
   sanji: ['triando currículos', 'publicando vaga', 'marcando entrevista'],
-  robin: ['lendo o Slack da T2', 'resumindo canais', 'respondendo thread'],
+  robin: ['lendo o Slack', 'resumindo canais', 'respondendo thread'],
   morgans: ['farejando notícias', 'montando o jornal', 'checando fontes'],
   franky: ['treinando modelo', 'limpando dados', 'montando dashboard'],
   luca: ['ajustando o layout', 'desenhando tela nova', 'polindo animação'],
@@ -23,7 +23,7 @@ const ACOES_CLAUDE = ['editando App.tsx', 'rodando testes', 'lendo PR #312', 'pr
 
 const PROJETOS: { projeto: string; sessoes: string[] }[] = [
   { projeto: 'merry-office', sessoes: ['Cena do navio', 'Worker do bando'] },
-  { projeto: 't2-saas', sessoes: ['Checkout novo'] },
+  { projeto: 'saas-checkout', sessoes: ['Checkout novo'] },
   { projeto: 'site-luca', sessoes: ['Landing page', 'Blog', 'SEO'] },
   { projeto: 'api-jinbe', sessoes: ['Migração do banco'] },
 ];
