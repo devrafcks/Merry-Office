@@ -56,7 +56,7 @@ export const AGENTS: AgentConfig[] = [
   { id: 'vegapunk', nome: 'Vegapunk', funcao: 'SaaS e produto', lugar: 'cabine', acessorio: 'oculos_cientista', cor: '#f2f2f2', cabelo: '#7a4b9e' },
   { id: 'rodrigo', nome: 'Rodrigo', funcao: 'CMO', lugar: 'cabine', acessorio: 'megafone', cor: '#2f6e4a', cabelo: '#4a2f1d' },
   { id: 'sanji', nome: 'Sanji', funcao: 'Vagas e currículos', lugar: 'cozinha', acessorio: 'pirulito', cor: '#26324a', cabelo: '#f2d24a' },
-  { id: 'robin', nome: 'Robin', funcao: 'Slack da T2', lugar: 'leitura', acessorio: 'livro', cor: '#6b3fa0', cabelo: '#1d1d2e', cabeloLongo: true },
+  { id: 'robin', nome: 'Robin', funcao: 'Slack', lugar: 'leitura', acessorio: 'livro', cor: '#6b3fa0', cabelo: '#1d1d2e', cabeloLongo: true },
   { id: 'morgans', nome: 'Morgans', funcao: 'Radar de notícias', lugar: 'leitura', acessorio: 'jornal', cor: '#c9a227', cabelo: '#f5f0e1' },
   { id: 'franky', nome: 'Franky', funcao: 'IA e dados', lugar: 'bancada', acessorio: 'oculos_escuros', cor: '#e8573a', cabelo: '#2ab0e8' },
   { id: 'luca', nome: 'Luca', funcao: 'Front-end e web design', lugar: 'bancada', acessorio: 'boina', cor: '#e84a8a', cabelo: '#5a3a22' },
